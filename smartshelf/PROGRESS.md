@@ -66,9 +66,14 @@ temperature, 1 kg cell, power option B.
 ## Phase D: C++ core, parity, firmware, Wokwi
 
 C++ core (`core_c/`) mirrors the Python reference line by line; golden-trace parity tests (4 full days, a 4-slot day,
-5 scenarios, a stored trace) give **identical** events and alerts. Firmware compiles the same core file; syntax-checked
-with host stubs (normal and Wokwi builds). **Not done here:** a real PlatformIO build and Wokwi runs. The build machine's
-network policy blocked the PlatformIO registry, and Wokwi needs a token.
+5 scenarios, a stored trace) give **identical** events and alerts. Firmware compiles the same core file.
+
+**Real ESP32 build (PlatformIO, espressif32 9.0.0):** the first build FAILED. Static RAM overflowed DRAM by 15 KB, and the
+calibration code put a 9.6 KB array on the ~8 KB loop-task stack (a crash at calibration time on real hardware). The host
+stub check could not see either. Fixed by sizing the core's window buffer to 128 samples (largest window used: 120) and its
+event/alert queues to 16 (drained every sample), and by streaming the calibration statistics. Now both `esp32dev` and
+`wokwi` builds succeed with no warnings: RAM 28.9 % (94.7 KB of 320 KB), flash 79.5 %. Parity tests unchanged.
+**Not done:** running it on a board or in Wokwi (needs the Wokwi CLI and a token).
 
 ## Phase E: dashboard
 

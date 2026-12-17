@@ -241,7 +241,7 @@ def main():
       "cannot be confirmed automatically and needs a hand recount.")
     w("* **The delay target is met with little margin.** The p95 delay is about 2.93 s against a 3 s target, and multi-item "
       "restocks are deliberately delayed by add-hold.")
-    w("* **Not tested:** real hardware, real Wokwi runs (firmware only syntax-checked here), temperature compensation (not "
+    w("* **Not tested:** real hardware, Wokwi runs (the firmware builds for the ESP32 with PlatformIO but has not been run), temperature compensation (not "
       "implemented; drift handled by event differencing and the absolute-check gate), loose tablets / opened boxes (spec 12).\n")
     if meta:
         w(f"*Monte Carlo run: {meta['runs_per_condition']} runs per condition, started {meta['started']}, "

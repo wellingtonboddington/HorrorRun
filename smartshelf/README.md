@@ -29,6 +29,8 @@ Use **Play**, the speed buttons, the time slider, and **"Next time the kit was w
 * **Online deck** (16 slides, can be downloaded as PowerPoint or PDF from its menu): https://claude.ai/artifact/4VkGFWDn8eSpkSs3PBv8SX
 * **Offline copy:** open `presentation/slides.html` (arrow keys to move, `N` for speaker notes, `F` for full screen).
   Its source is `presentation/deck/`; rebuild with `python presentation/build_offline.py`.
+* **30-second clip** of the simulation with captions: `presentation/simulation_clip_30s.mp4` (re-record with
+  `node presentation/record_clip.js <absolute path to viewer/sim_viewer.html>`, needs Playwright and ffmpeg).
 * The full written results, with every table and chart: [`results/REPORT.md`](results/REPORT.md).
 
 ## Run it on your computer

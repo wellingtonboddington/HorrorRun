@@ -18,5 +18,5 @@ Run locally (needs PlatformIO and the Wokwi CLI with a WOKWI_CLI_TOKEN):
 
 Or open the folder in VS Code with the Wokwi extension and drag the load sliders by hand.
 
-Status: written and syntax-checked against the firmware's serial output format; **not yet run**
-in Wokwi (the build machine had no access to the PlatformIO registry or Wokwi).
+Status: `pio run -e wokwi` builds successfully (RAM 28.9 %, flash 79.5 %); the scenarios are written against the
+firmware's serial output format but have **not yet been run** in Wokwi (needs the Wokwi CLI and a token).

@@ -5,10 +5,10 @@
 #pragma once
 #include <stdint.h>
 
-#define SS_MAX_WINDOW 512
+#define SS_MAX_WINDOW 128   // 1.5 s at 80 SPS = 120 samples
 #define SS_MAX_OTHERS 8
 #define SS_MAX_OFFSETS 16
-#define SS_QUEUE 64
+#define SS_QUEUE 16         // drained after every sample
 
 enum { SS_WARMUP = 0, SS_STABLE, SS_ACTIVE, SS_SETTLING, SS_FAULT };
 enum { SS_OK = 0, SS_AMBIGUOUS, SS_UNKNOWN, SS_MISPLACED, SS_CLEARED, SS_RECONCILED };

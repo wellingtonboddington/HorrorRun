@@ -99,7 +99,7 @@ static void default_conf(int s) {
   c.cal.p = 25;
   c.calibrated = 0;
 #endif
-  snprintf(c.name, sizeof(c.name), "Slot %d product", s + 1);
+  snprintf(c.name, sizeof(c.name), "Slot %d", s + 1);
 }
 
 static SSParams params_for(int s) {
@@ -126,7 +126,7 @@ static void start_core(int s, int32_t count, bool restore) {
   SSNvs nv;
   bool have = false;
   if (restore) {
-    char ns[8];
+    char ns[16];
     snprintf(ns, sizeof(ns), "slot%d", s + 1);
     prefs.begin(ns, true);
     have = prefs.getBytesLength("nvs") == sizeof(SSNvs) && prefs.getBytes("nvs", &nv, sizeof(nv)) == sizeof(nv);
@@ -134,11 +134,11 @@ static void start_core(int s, int32_t count, bool restore) {
   }
   core[s].init(P, conf[s].cal, others, n, count, have ? &nv : nullptr);
   last_dirty[s] = core[s].nvs_dirty;
-  Serial.printf("slot %d: core started (%s), count=%d\n", s + 1, have ? "restored from NVS" : "fresh", core[s].count);
+  Serial.printf("slot %d: core started (%s), count=%d\n", s + 1, have ? "restored from NVS" : "fresh", (int)core[s].count);
 }
 
 static void save_conf(int s) {
-  char ns[8];
+  char ns[16];
   snprintf(ns, sizeof(ns), "slot%d", s + 1);
   prefs.begin(ns, false);
   prefs.putBytes("conf", &conf[s], sizeof(SlotConf));
@@ -146,7 +146,7 @@ static void save_conf(int s) {
 }
 
 static void load_conf(int s) {
-  char ns[8];
+  char ns[16];
   snprintf(ns, sizeof(ns), "slot%d", s + 1);
   prefs.begin(ns, true);
   bool ok = prefs.getBytesLength("conf") == sizeof(SlotConf) && prefs.getBytes("conf", &conf[s], sizeof(SlotConf)) == sizeof(SlotConf);
@@ -157,7 +157,7 @@ static void load_conf(int s) {
 static void persist(int s) {
   if (core[s].nvs_dirty == last_dirty[s]) return;
   last_dirty[s] = core[s].nvs_dirty;
-  char ns[8];
+  char ns[16];
   snprintf(ns, sizeof(ns), "slot%d", s + 1);
   prefs.begin(ns, false);
   prefs.putBytes("nvs", &core[s].nvs, sizeof(SSNvs));
@@ -172,13 +172,19 @@ static double med3(double a, double b, double c) {
 }
 
 static void finish_idle_stats(int s) {
+  // Streams over the idle recording: one float buffer (4.8 KB, static) and no large stack
+  // arrays (the Arduino loop task has only ~8 KB of stack).
   SSCal& cal = conf[s].cal;
   int n = cj.n_idle;
   if (n < 50) return;
-  static double g[CAL_IDLE_MAX];
-  for (int i = 0; i < n; i++) g[i] = (cj.idle[i] - cal.tare_counts) / cal.K_hat;
-  static double m[CAL_IDLE_MAX];
-  for (int i = 0; i < n; i++) m[i] = (i >= 2) ? med3(g[i - 2], g[i - 1], g[i]) : g[i];
+  static float m[CAL_IDLE_MAX];
+  double g0 = 0, g1 = 0;
+  for (int i = 0; i < n; i++) {
+    double g = (cj.idle[i] - cal.tare_counts) / cal.K_hat;
+    m[i] = (float)((i >= 2) ? med3(g0, g1, g) : g);
+    g0 = g1;
+    g1 = g;
+  }
   SSParams P = params_for(s);
   int Nw = (int)floor(P.window_s * P.fs + 0.5), Na = (int)floor(P.after_s * P.fs + 0.5);
   double vs = 0;
@@ -192,17 +198,21 @@ static void finish_idle_stats(int s) {
     vc++;
   }
   cal.var_idle = vs / vc;
-  auto block_sd = [&](int B) {
+  auto block_mean = [&](int b, int B) {
+    double a = 0;
+    for (int j = 0; j < B; j++) a += m[b * B + j];
+    return a / B;
+  };
+  auto block_sd = [&](int B) {  // two passes, no array of means
     int nb = n / B;
-    double means[CAL_IDLE_MAX], mm = 0, ss = 0;
-    for (int b = 0; b < nb; b++) {
-      double a = 0;
-      for (int j = 0; j < B; j++) a += m[b * B + j];
-      means[b] = a / B;
-      mm += means[b];
-    }
+    if (nb < 3) return 0.0;
+    double mm = 0, ss = 0;
+    for (int b = 0; b < nb; b++) mm += block_mean(b, B);
     mm /= nb;
-    for (int b = 0; b < nb; b++) ss += (means[b] - mm) * (means[b] - mm);
+    for (int b = 0; b < nb; b++) {
+      double d = block_mean(b, B) - mm;
+      ss += d * d;
+    }
     return sqrt(ss / (nb - 1));
   };
   cal.sigma_m = block_sd(Na);
@@ -267,7 +277,7 @@ static void cal_done(int s, int count) {
 // ------------------------------------------------------------------ serial commands
 static void print_status() {
   for (int s = 0; s < N_SLOTS; s++)
-    Serial.printf("slot %d [%s] count=%d%s state=%s weight=%.1f g mu_hat=%.2f %s\n", s + 1, conf[s].name, core[s].count,
+    Serial.printf("slot %d [%s] count=%d%s state=%s weight=%.1f g mu_hat=%.2f %s\n", s + 1, conf[s].name, (int)core[s].count,
                   core[s].uncertain ? " (uncertain)" : "", STATE_NAMES[core[s].state], core[s].mean, conf[s].cal.mu_hat,
                   conf[s].calibrated ? "" : "(NOT CALIBRATED)");
 }
@@ -290,7 +300,7 @@ static void handle_command(String line) {
   else if (c == "empty" && slot_ok) { core[s].confirm_empty(now_s()); persist(s); }
   else if (c == "reorder" && slot_ok) { conf[s].reorder = (int)v; save_conf(s); start_core(s, core[s].count, true); }
   else if (c == "forget" && slot_ok) {
-    char ns[8];
+    char ns[16];
     snprintf(ns, sizeof(ns), "slot%d", s + 1);
     prefs.begin(ns, false);
     prefs.clear();
@@ -315,8 +325,8 @@ static void api_state() {
     snprintf(b, sizeof(b),
              "%s{\"id\":%d,\"product\":\"%d\",\"name\":\"%s\",\"count\":%d,\"uncertain\":%s,\"state\":\"%s\",\"fault\":%s,"
              "\"weight_g\":%.1f,\"reorder\":%d,\"low\":%s,\"mu_hat_g\":%.2f,\"capacity_g\":%.0f}",
-             s ? "," : "", s + 1, s + 1, conf[s].name, core[s].count, core[s].uncertain ? "true" : "false",
-             STATE_NAMES[core[s].state], core[s].state == SS_FAULT ? "true" : "false", core[s].mean, conf[s].reorder,
+             s ? "," : "", s + 1, s + 1, conf[s].name, (int)core[s].count, core[s].uncertain ? "true" : "false",
+             STATE_NAMES[core[s].state], core[s].state == SS_FAULT ? "true" : "false", core[s].mean, (int)conf[s].reorder,
              core[s].count <= conf[s].reorder ? "true" : "false", conf[s].cal.mu_hat, conf[s].capacity_g);
     j += b;
   }

@@ -364,7 +364,7 @@ Tag count: ASSUMPTION 92, DATASHEET 9, PAPER 1. Every ASSUMPTION must be replace
 * **Weight alone cannot see:** swaps of equal weight (scenario 8), near-identical products (7) and whole multiples (14, and D = 6 × A on this shelf). These are flagged at setup only.
 * **Absolute counting** is only trustworthy to the n in section 7. Past that, a miscount found by events alone cannot be confirmed automatically and needs a hand recount.
 * **The delay target is met with little margin.** The p95 delay is about 2.93 s against a 3 s target, and multi-item restocks are deliberately delayed by add-hold.
-* **Not tested:** real hardware, real Wokwi runs (firmware only syntax-checked here), temperature compensation (not implemented; drift handled by event differencing and the absolute-check gate), loose tablets / opened boxes (spec 12).
+* **Not tested:** real hardware, Wokwi runs (the firmware builds for the ESP32 with PlatformIO but has not been run), temperature compensation (not implemented; drift handled by event differencing and the absolute-check gate), loose tablets / opened boxes (spec 12).
 
 *Monte Carlo run: 1000 runs per condition, started 2026-12-17 14:36:05, 24 min.*
 
