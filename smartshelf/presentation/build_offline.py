@@ -18,6 +18,9 @@ IMAGES = {
     "b06c8e84933491616b5537eecc14262c": "../results/figures/deck_targets.png",
     "0091475dd99c041979746c485c286e7b": "../results/figures/deck_tradeoff.png",
     "2acbddcf289b5c57939d33ac3c032f45": "../results/figures/deck_abs_heat.png",
+    "01e6c103adcc71741115f7afdf6b3e25": "../results/figures/deck_camera_compare.png",
+    "6d08ad3ac9ec207919cef6d6bf710b55": "../results/figures/deck_blind_spots.png",
+    "2b02ad0d62a11f09ba30f04744a2d163": "../results/figures/deck_dates.png",
 }
 
 

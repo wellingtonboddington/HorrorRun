@@ -30,7 +30,10 @@ report:
 viewer: core
 	$(PY) -m experiments.make_viewer
 
-reproduce: test scenarios mc figures report viewer
+camera: core
+	$(PY) -m experiments.camera_study
+
+reproduce: test scenarios mc camera figures report viewer
 
 quick: core
 	$(PY) -m pytest -q

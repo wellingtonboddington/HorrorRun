@@ -324,9 +324,9 @@ def fig_camera_compare():
     if not cs:
         return
     aggs = _cam_systems(cs)
-    panels = [("Quantity shown correctly", "time_correct", 100, "% of the time"),
-              ("Count right at end of day", "end_of_day_correct", 100, "% of slot-days"),
-              ("Wrong-product boxes caught", "misplace", 100, "% of misplacements"),
+    panels = [("Quantity right", "time_correct", 100, "% of the time"),
+              ("End-of-day count right", "end_of_day_correct", 100, "% of slot-days"),
+              ("Wrong boxes caught", "misplace", 100, "% of misplacements"),
               ("False alerts", "false_alerts_total", 1, "per slot per day")]
     fig, axs = plt.subplots(1, 4, figsize=(15, 3.8))
     for ax, (title, key, sc, unit) in zip(axs, panels):

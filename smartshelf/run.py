@@ -64,8 +64,10 @@ def main():
         if cmd == "reproduce":
             run("-m", "experiments.run_scenarios", "10")
             run("-m", "experiments.run_all")
+            run("-m", "experiments.camera_study")
         else:
             run("-m", "experiments.run_all", "--quick")
+            run("-m", "experiments.camera_study", "--quick")
         run("-m", "experiments.figures")
         run("-m", "experiments.make_report")
         if cmd == "reproduce":
