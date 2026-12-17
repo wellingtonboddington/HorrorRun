@@ -24,6 +24,13 @@ Open **`viewer/sim_viewer.html`** in any browser (double-click it; no internet n
 
 Use **Play**, the speed buttons, the time slider, and **"Next time the kit was wrong"**.
 
+## The presentation
+
+* **Online deck** (16 slides, can be downloaded as PowerPoint or PDF from its menu): https://claude.ai/artifact/4VkGFWDn8eSpkSs3PBv8SX
+* **Offline copy:** open `presentation/slides.html` (arrow keys to move, `N` for speaker notes, `F` for full screen).
+  Its source is `presentation/deck/`; rebuild with `python presentation/build_offline.py`.
+* The full written results, with every table and chart: [`results/REPORT.md`](results/REPORT.md).
+
 ## Run it on your computer
 
 You need **Python 3.10 or newer** (python.org; on Windows tick "Add python.exe to PATH" when installing).
@@ -84,7 +91,7 @@ On Linux/macOS, `make reproduce`, `make test` and `make dashboard` do the same.
 | `experiments/` | Monte Carlo, tuning, scenarios runner, evaluation against truth, figures, report, viewer builder. |
 | `tests/` | Unit, scenario, parity, firmware-compile and API-contract tests. |
 | `results/` | `REPORT.md`, figures, raw result JSON, tuning log, scenario table. |
-| `presentation/` | Slide deck about the results. |
+| `presentation/` | The results deck: source (`deck/`) and an offline copy (`slides.html`). |
 | `viewer/` | Offline day replay. |
 
 Seeds: tuning used seeds 0-99,999 only; all reported results use test seeds from 1,000,000. The tuning record is

@@ -1,0 +1,17 @@
+<section id="hands" class="withfoot">
+<p class="eyebrow">What went wrong first</p>
+<h2>A hand resting on the plate looks exactly like boxes arriving</h2>
+<p class="lead" style="margin-top:32px;width:1600px">At 10 readings per second the HX711 filter smooths away hand tremor. A still hand of 147 g read as “+5 boxes”, then “−6” when it left with one box.</p>
+<div class="row" style="margin-top:48px">
+<div class="card in" style="--i:0"><p class="tag">Fix 1</p><h3>Undo the hand</h3><p>A change is also tried as “the mass that just appeared, leaving, plus whole boxes”. The likelier reading wins.</p></div>
+<div class="card in" style="--i:1"><p class="tag">Fix 2</p><h3>Hold odd alerts 10 s</h3><p>Weight that fits no box count and leaves again within 10 s was a hand. No alert.</p></div>
+<div class="card in" style="--i:2"><p class="tag">Fix 3</p><h3>Confirm big additions</h3><p>2+ boxes added must stay put 4 s more. Presses always add weight; sales never wait.</p></div>
+<div class="card in" style="--i:3"><p class="tag">Fix 4</p><h3>Re‑check by total weight</h3><p>An uncertain count is reset from the total weight, but only when that is trustworthy.</p></div>
+</div>
+<div class="row" style="margin-top:48px;gap:96px">
+<p class="note"><b>Quantity correct:</b> 80.7% → 99.7% of the time</p>
+<p class="note"><b>False alerts:</b> 1.16 → 0.09 per slot per day</p>
+</div>
+<p class="foot">Before/after on tuning seeds during development, before thresholds were frozen. Hand behaviour itself is an assumption.</p>
+<aside>These are logic changes, not threshold tweaks, and all were made on tuning data. The hand model (50% of interactions touch the plate, 10 to 150 g, 3 to 10% unsteadiness) is the single biggest assumption behind the results. Filming real shelves would settle it.</aside>
+</section>

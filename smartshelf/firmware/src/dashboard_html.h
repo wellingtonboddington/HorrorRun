@@ -165,8 +165,8 @@ function buildCards(state) {
       el("div", { class: "row" }, el("span", { class: "muted", "data-f": "sub" }, ""), el("span", { "data-f": "badges", class: "row" })),
       el("div", { class: "truth" + (isSim ? "" : " hidden"), "data-f": "truth" }, ""),
       el("div", { class: "legend" },
-        el("span", {}, el("span", { class: "key", style: "background:var(--series-1)" }), "Measured weight"),
-        el("span", {}, el("span", { class: "key", style: "background:var(--series-2)" }), "Shown count × item weight")),
+        el("span", {}, el("span", { class: "key", style: "background:var(--series-1)" }), "Measured"),
+        el("span", {}, el("span", { class: "key", style: "background:var(--series-2)" }), "Count shown × box weight")),
       chartSvg(s.id),
       el("details", {}, el("summary", {}, "Table view of this chart"), el("div", { "data-f": "table", class: "list", style: "max-height:160px" })),
       actions, kit);

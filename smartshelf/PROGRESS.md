@@ -50,11 +50,18 @@ quantity correct 99.59 % [99.46, 99.67]; p95 delay 2.93 s [2.928, 2.932]; false 
 **Correction after the test run (evaluation only, no core change):** the first 4-slot evaluation reported 56.9 %
 misplacements detected. Inspection on *tuning* seeds showed the evaluator only accepted alerts within 15 s of the item
 settling, while the core deliberately holds these alerts 10 s (+4 s add-hold), so correct alerts at 16-17 s were scored
-as missed. The window was widened to 60 s and the 4-slot condition re-run. The same inspection found a real silent case
+as missed. The window was widened to 60 s and the 4-slot condition re-scored on the same test seeds: misplacement
+detection 91.4 % [89.5, 93.0]; the four target metrics were identical (same seeds, same core). The same inspection found a real silent case
 (one 180 g D box in the 30 g A slot = +6 A boxes) that the spec's k ≤ 3 look-alike rule cannot flag; an extended
 setup check (`silent_multiples`) was added and is reported.
 
-Sweeps, μ × γ grid and the absolute-counting experiment: see `results/REPORT.md`.
+Sweeps (1,000 test days per point), μ × γ grid (250 per cell) and the absolute-counting experiment: see
+`results/REPORT.md`. Judged by the CI-bound rule, 7 of 22 sweep conditions fail at least one target: σ_x = 5 g (single-item accuracy, delay);
+γ = 5 % (quantity correct); μ = 100 g and 300 g (single-item accuracy, 98.09 % and 97.91 %); stock 100 (quantity correct:
+the absolute cross-check no longer applies at that size, so uncertain counts are not reconciled); AR(1) low-frequency
+noise (delay upper bound); 80 SPS (p95 delay 3.98 s: the thresholds were tuned at 10 SPS, so 80 SPS needs its own tuning
+before it can be judged). Passing: σ_x 0.1-3 g, γ 0.5-3 %, μ 10 and 500 g, stock 10 and 50, ramp and constant
+temperature, 1 kg cell, power option B.
 
 ## Phase D: C++ core, parity, firmware, Wokwi
 

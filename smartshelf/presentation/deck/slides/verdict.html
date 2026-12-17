@@ -1,0 +1,12 @@
+<section id="verdict" class="dark withfoot" data-transition="fade">
+<p class="eyebrow">The answer, under the assumed conditions</p>
+<h2 style="width:1500px">All four pass targets are met, one of them only just</h2>
+<div class="row" style="margin-top:96px;gap:48px">
+<div class="stat in" style="--i:0"><p class="big">98.9%</p><p class="lbl">single‑box events given the right count</p><p class="pass">Target ≥ 98% · lower bound 98.7%: pass</p></div>
+<div class="stat in" style="--i:1"><p class="big">99.6%</p><p class="lbl">of the time the screen shows the true quantity</p><p class="pass">Target ≥ 98% · lower bound 99.5%: pass</p></div>
+<div class="stat in" style="--i:2"><p class="big">2.93 s</p><p class="lbl">update delay, 95th percentile</p><p class="pass">Target &lt; 3 s · upper bound 2.93 s: pass, thin margin</p></div>
+<div class="stat in" style="--i:3"><p class="big">0.05</p><p class="lbl">false alerts per slot per day</p><p class="pass">Target &lt; 1 · upper bound 0.06: pass</p></div>
+</div>
+<p class="foot">1 slot, 1,000 simulated 12‑hour days on test seeds; 95% confidence intervals (Wilson, bootstrap, exact Poisson, order statistics).</p>
+<aside>Nominal condition: 5 kg load cell, HX711 at 4.3 V and 10 samples per second, 1 g of extra noise, 30 g boxes with 2% weight spread, 25 boxes for calibration, stock 20, 24–34 °C daily temperature cycle. All of these are assumptions until measured. Pass means the confidence-interval bound meets the target, not just the average.</aside>
+</section>

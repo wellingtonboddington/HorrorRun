@@ -1,0 +1,30 @@
+<section id="scenarios" class="alt withfoot">
+<p class="eyebrow">Scripted tests</p>
+<h2>298 of 300 scripted runs behaved as the spec expects</h2>
+<div class="row" style="margin-top:40px;gap:48px;align-items:flex-start">
+<table>
+<tr><th style="width:8%">#</th><th>Scenario</th><th class="r" style="width:16%">1 slot</th><th class="r" style="width:16%">4 slots</th></tr>
+<tr><td>1</td><td>Empty slot 8 h, 24–34 °C</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>2</td><td>Take one, put one back</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>3</td><td>Take 2–5 at once</td><td class="r">10/10</td><td class="r"><span class="bad">9/10</span></td></tr>
+<tr><td>4</td><td>Two grabs 0.6 s apart</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>5</td><td>Hand presses, 50–1,500 g</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>6</td><td>Bumps, placement impact</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>7</td><td>Wrong product placed</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>8</td><td>Equal‑weight swap: unseen*</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+</table>
+<table>
+<tr><th style="width:8%">#</th><th>Scenario</th><th class="r" style="width:16%">1 slot</th><th class="r" style="width:16%">4 slots</th></tr>
+<tr><td>9</td><td>Temperature ramp, 4 h creep</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>10</td><td>Half‑used pack returned</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>11</td><td>Power cut while 2 taken</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>12</td><td>Unplugged, broken wire, 5 kg</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>13</td><td>15 g box slid on over 5 s</td><td class="r"><span class="bad">9/10</span></td><td class="r">10/10</td></tr>
+<tr><td>13b</td><td>30 g box slid on over 5 s</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+<tr><td>14</td><td>60 g box in a 30 g slot*</td><td class="r">10/10</td><td class="r">10/10</td></tr>
+</table>
+</div>
+<p class="note" style="margin-top:32px">Misses: a 4‑box grab split in two (count still ended right); one slow slide caught by the other trigger (still counted). * Expected limits: shown as “as expected” because the kit warns at setup, not because it sees them.</p>
+<p class="foot">10 tuning seeds per scenario, frozen thresholds. Full table: results/REPORT.md.</p>
+<aside>Scenario 8, swapping a box for one of equal weight in one motion, is invisible to any weight-only system; it passes because the expected outcome is "no event". Scenario 14, a 60 g product added to a 30 g slot, is counted as +2 boxes; the setup check warns about this pair in advance.</aside>
+</section>

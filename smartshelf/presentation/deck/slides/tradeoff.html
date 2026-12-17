@@ -1,0 +1,14 @@
+<section id="tradeoff" class="alt withfoot">
+<p class="eyebrow">The design tension</p>
+<h2>Waiting longer avoids mistakes, but slows the screen</h2>
+<div class="row" style="margin-top:48px;align-items:flex-start;gap:56px">
+<img src="/_blob/0091475dd99c041979746c485c286e7b" alt="Scatter of 54 tuning settings: single-item accuracy rises from about 96.4% to 99.0% as the 95th-percentile update delay rises from 2.1 s to 3.2 s. The chosen setting sits at 2.93 s and 98.85%, just inside both targets." style="width:880px;height:593px;object-fit:contain" class="fig">
+<div class="col" style="flex:1;gap:32px">
+<p class="lead">Each dot is one tuning setting. More required stillness catches more hands resting on the plate, and adds the same time to every update.</p>
+<p class="note">Only settings in the top‑left box meet both targets. The chosen one leaves <b>0.07 s</b> of delay margin.</p>
+<p class="note">If staff can accept about 3.2 s, accuracy rises to about 99%.</p>
+</div>
+</div>
+<p class="foot">Tuning seeds 10,000–10,199 only. Chosen: 0.7 s window, 1.0 s stillness, 1.0 s average, variance threshold 6× idle.</p>
+<aside>The objective was fixed before tuning: among settings whose confidence bounds meet the delay and false-alert targets, maximise the lower bound of single-item accuracy. The 3 s delay target is a project choice; it is worth confirming with the adviser whether 3.5 s would also be acceptable in a pharmacy.</aside>
+</section>

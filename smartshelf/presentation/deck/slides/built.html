@@ -1,0 +1,12 @@
+<section id="built" class="withfoot">
+<p class="eyebrow">What we built</p>
+<h2>A virtual shelf, the real counting logic, and the firmware that will run it</h2>
+<div class="row" style="margin-top:64px">
+<div class="card in" style="--i:0"><p class="tag">1 · Simulator</p><h3>A shelf that behaves like the real one</h3><p>Load cell and HX711 physics, temperature drift, creep, noise, hands, bumps, misplaced boxes and a day of customer traffic.</p></div>
+<div class="card in" style="--i:1"><p class="tag">2 · Counting logic</p><h3>Sees raw readings only</h3><p>Detects each change, works out how many boxes moved, and raises alerts. Written twice, Python and C++, with identical results.</p></div>
+<div class="card in" style="--i:2"><p class="tag">3 · ESP32 firmware</p><h3>Same C++ logic, 4 slots</h3><p>HX711 driver, memory that survives power cuts, Wi‑Fi dashboard, calibration over USB. Wokwi wiring included.</p></div>
+<div class="card in" style="--i:3"><p class="tag">4 · Dashboard</p><h3>Live counts and alerts</h3><p>One page for phone or laptop, served by the simulator now and by the ESP32 later.</p></div>
+</div>
+<p class="foot">Code, tests, results and how to run them: the smartshelf folder of the project repository.</p>
+<aside>Four parts. The key design rule: the counting logic never sees the simulator's ground truth. It gets timestamped raw ADC counts and the results of a simulated calibration, exactly what the real kit would have.</aside>
+</section>

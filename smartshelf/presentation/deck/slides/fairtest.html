@@ -1,0 +1,12 @@
+<section id="fairtest" class="withfoot">
+<p class="eyebrow">A fair test</p>
+<h2>The kit never sees the answer it is graded against</h2>
+<div class="row roomy" style="margin-top:64px">
+<div class="card in" style="--i:0"><p class="tag">The simulator knows</p><h3>The truth</h3><p>Every box’s real weight, when a hand touched the plate, which product was put where, the true count each second.</p></div>
+<div class="card in" style="--i:1"><p class="tag">The kit sees</p><h3>Raw readings only</h3><p>Timestamped 24‑bit counts, plus a calibration it did itself: an empty plate, a 1 kg reference mass, 25 boxes weighed one at a time.</p></div>
+<div class="card in" style="--i:2"><p class="tag">The grading</p><h3>Separate data, set in advance</h3><p>Thresholds tuned on days 0–99,999, then frozen. Results come from days numbered 1,000,000 and up, run once.</p></div>
+</div>
+<p class="lead" style="margin-top:56px">1 run = one 12‑hour pharmacy day: about 20 customer actions per slot, restocks, 3 bumps and 2 hand presses.</p>
+<p class="foot">Every parameter carries a source tag: DATASHEET, PAPER, DERIVED or ASSUMPTION (config/params.yaml).</p>
+<aside>Separating tuning and test data is what makes the pass/fail verdict meaningful. Changing a threshold after seeing test results would bias them. That did not happen. One evaluation-only scoring window was corrected after the test run and is logged in PROGRESS.md.</aside>
+</section>

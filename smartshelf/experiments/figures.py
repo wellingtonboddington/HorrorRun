@@ -38,8 +38,12 @@ def load(name):
     return json.load(open(p)) if os.path.exists(p) else None
 
 
+PREFIX = [""]
+
+
 def save(fig, name):
     os.makedirs(FIG, exist_ok=True)
+    name = PREFIX[0] + name
     fig.savefig(os.path.join(FIG, name), facecolor="white")
     plt.close(fig)
     print("figure", name)
@@ -64,13 +68,13 @@ def fig_targets():
             v = agg[key]
             ax.errorbar([i], [v[0] * sc], yerr=ci_err(v, sc), fmt="o", color=S1, ms=7, capsize=5, lw=2)
             ax.annotate(f"{v[0]*sc:.2f}{unit}", (i, v[0] * sc), xytext=(10, 0), textcoords="offset points",
-                        va="center", color=INK, fontsize=9)
+                        va="center", color=INK, fontsize="medium")
         ax.axhline(tgt, color=CRIT, lw=1.2)
-        ax.text(len(conds) - 0.5, tgt, " target", color=CRIT, va="bottom", ha="right", fontsize=8)
+        ax.text(-0.55, tgt, " target", color=CRIT, va="bottom", ha="left", fontsize="small")
         ax.set_xticks(range(len(conds)), [c[0] for c in conds])
         ax.set_xlim(-0.6, len(conds) - 0.4)
         ax.set_title(title, loc="left")
-        ax.set_xlabel(rule, fontsize=8)
+        ax.set_xlabel(rule, fontsize="small")
         if key == "false_alerts_total":
             ax.set_ylim(0, 1.2)
         elif key == "delay_p95_single":
@@ -91,20 +95,20 @@ def fig_tradeoff():
     fig, ax = plt.subplots(figsize=(6.8, 4.2))
     x = [r["delay_p95"] for r in rows]
     y = [r["single"] * 100 for r in rows]
-    ax.scatter(x, y, s=36, color=S1, edgecolor="white", linewidth=1.2, zorder=3, label="one tuning setting")
+    ax.scatter(x, y, s=36, color=S1, edgecolor="white", linewidth=1.2, zorder=3)
     ax.scatter([ch["delay_p95"]], [ch["single"] * 100], s=120, facecolor="none", edgecolor=INK, linewidth=2, zorder=4)
     o = ch["overrides"]
     ax.annotate(f"chosen: W={o['core.window_s']} s, T_stable={o['core.stable_s']} s,\nT_after={o['core.after_s']} s, var_k={o['core.var_k']}",
-                (ch["delay_p95"], ch["single"] * 100), xytext=(-190, 10), textcoords="offset points", fontsize=8.5, color=INK,
+                (ch["delay_p95"], ch["single"] * 100), xytext=(-250, -6), textcoords="offset points", fontsize="small", color=INK,
                 arrowprops=dict(arrowstyle="-", color=INK2))
     ax.axvline(3.0, color=CRIT, lw=1.2)
     ax.axhline(98.0, color=CRIT, lw=1.2)
-    ax.text(3.0, ax.get_ylim()[0], " delay target", color=CRIT, fontsize=8, va="bottom")
-    ax.text(ax.get_xlim()[0], 98.0, " accuracy target", color=CRIT, fontsize=8, va="bottom")
+    ax.text(3.0, ax.get_ylim()[0], " delay target", color=CRIT, fontsize="small", va="bottom")
+    ax.text(ax.get_xlim()[0], 98.0, " accuracy target", color=CRIT, fontsize="small", va="bottom")
     ax.set_xlabel("Update delay, 95th percentile (s)")
     ax.set_ylabel("Single-item k correct (%)")
-    ax.set_title("Waiting longer rejects resting hands but slows the display", loc="left")
-    ax.legend(loc="lower right", fontsize=8)
+    ax.set_title("Each dot is one tuning setting",
+                 loc="left", fontsize="medium")
     save(fig, "tradeoff.png")
 
 
@@ -217,19 +221,20 @@ def fig_abs():
         for j in range(len(ns)):
             ax.text(j, i, f"{M[i, j]:.0f}", ha="center", va="center", color="white" if M[i, j] > 75 else INK, fontsize=8.5)
     # Steiner-MacKay bound: largest n with predicted SD < 0.19 (99.15% correct after rounding)
+    # staircase on cell edges: cells left of the line have predicted SD < 0.19
     bx, by = [], []
     for i, g in enumerate(gs):
         nmax = abs_count_nmax(g / 100, 25, 0.35, float(a["mu_g"]))
-        j = np.interp(nmax, ns, range(len(ns)))
-        bx += [j + 0.5 * (j < len(ns) - 1)]
-        by += [i]
-    ax.plot(bx, by, color=S2, lw=2.5, marker="o", ms=5, label="Steiner–MacKay bound: SD = 0.19 item")
+        edge = sum(1 for n_ in ns if n_ <= nmax) - 0.5
+        bx += [edge, edge]
+        by += [i - 0.5, i + 0.5]
+    ax.plot(bx, by, color=S2, lw=3, label="Steiner–MacKay bound (predicted SD = 0.19 item)")
     ax.set_xticks(range(len(ns)), ns)
     ax.set_yticks(range(len(gs)), [f"{g}%" for g in gs])
     ax.set_xlabel("Items on the plate (stock level n)")
     ax.set_ylabel("Weight spread γ")
     ax.grid(False)
-    ax.legend(loc="upper right", fontsize=8, frameon=True, facecolor="white")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), fontsize=8.5)
     fig.colorbar(im, ax=ax).set_label("absolute count correct (%)")
     ax.set_title("Safe range of ABSOLUTE counting (total weight ÷ μ̂)", loc="left")
     ax = axs[1]
@@ -243,7 +248,7 @@ def fig_abs():
     ax.text(max(ns), 0.19, "0.19 item gate ", color=CRIT, ha="right", va="bottom", fontsize=8)
     ax.set_xlabel("Items on the plate (n)")
     ax.set_ylabel("SD of absolute count (items)")
-    ax.set_title("Simulation matches the predicted SD", loc="left")
+    ax.set_title("Simulated SD vs the Steiner–MacKay prediction", loc="left")
     ax.legend(fontsize=7.5, ncol=2)
     ax.set_ylim(0, 1.6)
     fig.tight_layout()
@@ -269,7 +274,51 @@ def fig_delay():
     save(fig, "delay_hist.png")
 
 
+def fig_abs_heat_only():
+    """Deck version: the safe-range heat map alone, large enough to read on a slide."""
+    a = load("abs_counting.json")
+    if not a:
+        return
+    cells = a["cells"]
+    gs = sorted({c["gamma"] for c in cells})
+    ns = sorted({c["n"] for c in cells})
+    M = np.full((len(gs), len(ns)), np.nan)
+    for c in cells:
+        M[gs.index(c["gamma"]), ns.index(c["n"])] = c["correct"] / c["reps"] * 100
+    from matplotlib.colors import LinearSegmentedColormap
+    fig, ax = plt.subplots(figsize=(11, 4.2))
+    im = ax.imshow(M, cmap=LinearSegmentedColormap.from_list("seq", SEQ), vmin=40, vmax=100, aspect="auto", origin="lower")
+    for i in range(len(gs)):
+        for j in range(len(ns)):
+            ax.text(j, i, f"{M[i, j]:.0f}%", ha="center", va="center", color="white" if M[i, j] > 75 else INK)
+    bx, by = [], []
+    for i, g in enumerate(gs):
+        edge = sum(1 for n_ in ns if n_ <= abs_count_nmax(g / 100, 25, 0.35, float(a["mu_g"]))) - 0.5
+        bx += [edge, edge]
+        by += [i - 0.5, i + 0.5]
+    ax.plot(bx, by, color=S2, lw=3.5)
+    ax.set_xticks(range(len(ns)), ns)
+    ax.set_yticks(range(len(gs)), [f"{g}%" for g in gs])
+    ax.set_xlabel("Boxes on the plate")
+    ax.set_ylabel("Weight spread γ")
+    ax.grid(False)
+    fig.colorbar(im, ax=ax, pad=0.015).set_label("total-weight count right")
+    save(fig, "abs_heat.png")
+
+
+def deck():
+    """Larger-type versions of three figures for the slide deck (results/figures/deck_*.png)."""
+    PREFIX[0] = "deck_"
+    with plt.rc_context({"font.size": 14, "axes.titlesize": 15, "xtick.labelsize": 13, "ytick.labelsize": 13,
+                         "axes.labelsize": 14, "legend.fontsize": 13}):
+        fig_targets()
+        fig_tradeoff()
+        fig_abs_heat_only()
+    PREFIX[0] = ""
+
+
 def main():
+    deck()
     fig_targets()
     fig_tradeoff()
     fig_sweeps()

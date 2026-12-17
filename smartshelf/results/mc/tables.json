@@ -53,6 +53,96 @@
   }
  },
  "lookalikes_shelf": [],
+ "silent_multiples_shelf": [
+  {
+   "slot_product": "A",
+   "ka": 5,
+   "foreign": "B",
+   "kb": 3,
+   "gap_g": 6.0,
+   "band_g": 4.652418725781247
+  },
+  {
+   "slot_product": "A",
+   "ka": 5,
+   "foreign": "C",
+   "kb": 2,
+   "gap_g": 10.0,
+   "band_g": 4.652418725781247
+  },
+  {
+   "slot_product": "A",
+   "ka": 7,
+   "foreign": "C",
+   "kb": 3,
+   "gap_g": 0.0,
+   "band_g": 5.588863927490094
+  },
+  {
+   "slot_product": "A",
+   "ka": 6,
+   "foreign": "D",
+   "kb": 1,
+   "gap_g": 0.0,
+   "band_g": 5.129385928159433
+  },
+  {
+   "slot_product": "A",
+   "ka": 12,
+   "foreign": "D",
+   "kb": 2,
+   "gap_g": 0.0,
+   "band_g": 7.7296442350214285
+  },
+  {
+   "slot_product": "A",
+   "ka": 18,
+   "foreign": "D",
+   "kb": 3,
+   "gap_g": 0.0,
+   "band_g": 10.124988888882793
+  },
+  {
+   "slot_product": "B",
+   "ka": 4,
+   "foreign": "C",
+   "kb": 3,
+   "gap_g": 2.0,
+   "band_g": 6.882776765230732
+  },
+  {
+   "slot_product": "B",
+   "ka": 7,
+   "foreign": "D",
+   "kb": 2,
+   "gap_g": 4.0,
+   "band_g": 9.456491103998353
+  },
+  {
+   "slot_product": "B",
+   "ka": 10,
+   "foreign": "D",
+   "kb": 3,
+   "gap_g": 20.0,
+   "band_g": 11.768032970721997
+  },
+  {
+   "slot_product": "C",
+   "ka": 5,
+   "foreign": "D",
+   "kb": 2,
+   "gap_g": 10.0,
+   "band_g": 10.394469683442246
+  },
+  {
+   "slot_product": "C",
+   "ka": 8,
+   "foreign": "D",
+   "kb": 3,
+   "gap_g": 20.0,
+   "band_g": 13.728925668092167
+  }
+ ],
  "lookalikes_with_scenario_products": [
   {
    "a": "A",

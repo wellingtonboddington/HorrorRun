@@ -1,0 +1,27 @@
+<section id="sweeps" class="withfoot">
+<p class="eyebrow">Stress test: 22 changed conditions, 1,000 days each</p>
+<h2>15 still pass; seven break a target, mostly through noise or weight spread</h2>
+<div class="row" style="margin-top:48px;gap:56px;align-items:flex-start">
+<div class="col" style="width:520px;gap:16px">
+<h3>Still passes all four</h3>
+<p class="small">Extra noise up to 3 g</p>
+<p class="small">Box weight spread 0.5–3%</p>
+<p class="small">10 g and 500 g boxes</p>
+<p class="small">Stock of 10 or 50 boxes</p>
+<p class="small">Temperature ramp, or constant</p>
+<p class="small">1 kg load cell; 3.3 V supply (option B)</p>
+</div>
+<table style="flex:1">
+<tr><th>Condition</th><th>Target missed</th><th class="r">Result</th></tr>
+<tr><td>Extra noise 5 g</td><td>delay; single‑box</td><td class="r">3.26 s; 98.00%</td></tr>
+<tr><td>Weight spread 5%</td><td>quantity right</td><td class="r">97.94%</td></tr>
+<tr><td>100 g boxes</td><td>single‑box</td><td class="r">98.09%</td></tr>
+<tr><td>300 g boxes</td><td>single‑box</td><td class="r">97.91%</td></tr>
+<tr><td>Stock of 100</td><td>quantity right</td><td class="r">98.27%</td></tr>
+<tr><td>Slow‑drifting noise</td><td>delay</td><td class="r">2.96 s</td></tr>
+<tr><td>80 readings / s</td><td>delay</td><td class="r">3.98 s</td></tr>
+</table>
+</div>
+<p class="foot">Pass = the 95% CI bound meets the target, so results just under 98% or just over 2.96 s fail. 80 readings/s used thresholds tuned at 10/s.</p>
+<aside>The noise level of a real shelf is the most important number to measure: at 5 g of extra noise both accuracy and delay fail. Large stock fails because the total-weight cross-check stops being trustworthy beyond about 36 boxes at 2% spread, so a count error cannot be corrected automatically.</aside>
+</section>

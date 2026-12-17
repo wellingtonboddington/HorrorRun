@@ -1,0 +1,23 @@
+<section id="counting" class="alt withfoot">
+<p class="eyebrow">How the kit counts</p>
+<h2>A box is counted from the change in weight, not the total</h2>
+<div class="flow" style="margin-top:80px">
+<div class="step in" style="--i:0"><h3>Read</h3><p>HX711 counts, 10 per second</p></div>
+<x-shape kind="arrow-right" class="arrow" style="background:#9AA6B5"></x-shape>
+<div class="step in" style="--i:1"><h3>Clean</h3><p>Median of 3 drops single spikes</p></div>
+<x-shape kind="arrow-right" class="arrow" style="background:#9AA6B5"></x-shape>
+<div class="step in" style="--i:2"><h3>Spot</h3><p>Variance jumps, or the mean drifts</p></div>
+<x-shape kind="arrow-right" class="arrow" style="background:#9AA6B5"></x-shape>
+<div class="step in" style="--i:3"><h3>Settle</h3><p>1 s still, then a 1 s average</p></div>
+<x-shape kind="arrow-right" class="arrow" style="background:#9AA6B5"></x-shape>
+<div class="step in" style="--i:4"><h3>Count</h3><p>k = change ÷ box weight</p></div>
+<x-shape kind="arrow-right" class="arrow" style="background:#9AA6B5"></x-shape>
+<div class="step in" style="--i:5" ><h3>Report</h3><p>Update count or raise an alert</p></div>
+</div>
+<div class="row" style="margin-top:64px">
+<p class="note" style="flex:1"><b>Box weight</b> comes from weighing 25 boxes at setup. The answer is accepted only if the leftover fits within 3 standard deviations and the band stays under half a box.</p>
+<p class="note" style="flex:1"><b>Counting changes</b> cancels slow drift between events. Weighing the whole slot is kept as a cross‑check, used only when it is trustworthy.</p>
+</div>
+<p class="foot">Spec sections 6.3–6.5 (moving mean and variance after FAIM [1]; count by total weight after Steiner and MacKay [2]).</p>
+<aside>Spot: either trigger is enough. The mean-shift trigger catches slow placements that never raise the variance. Settle: the tuned values are a 0.7 s window, 1.0 s of stillness and a 1.0 s average.</aside>
+</section>
