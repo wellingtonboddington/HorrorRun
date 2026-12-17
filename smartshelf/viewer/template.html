@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Shelf - simulated day replay</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+    --ring: rgba(11,11,11,0.10); --series-1: #257de0; --series-2: #f47230; --truth: #9a9a9a;
+    --box: #84b9f3; --box-edge: #1b64be; --good: #0aac23; --good-text: #006c10; --serious: #f18a59; --critical: #dc3c3d;
+    --warning: #fbb315; --btn: #efefef; --btn-hover: #e4e4e4; --plate: #d9d9d9; --hand: rgba(200,140,100,0.35);
+    --mismatch: rgba(220,60,61,0.22);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030;
+      --axis: #474747; --ring: rgba(255,255,255,0.10); --series-1: #338ced; --series-2: #e76624; --truth: #8a8a8a;
+      --box: #1b64be; --box-edge: #84b9f3; --good-text: #53c556; --btn: #262626; --btn-hover: #303030; --plate: #3a3a3a;
+      --hand: rgba(220,160,120,0.30); --mismatch: rgba(235,98,99,0.30); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 18px 24px 4px; }
+  h1 { font-size: 20px; margin: 0 0 2px; font-weight: 650; }
+  .muted { color: var(--ink-2); }
+  main { padding: 8px 24px 32px; max-width: 1500px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 14px; }
+  button { font: inherit; color: var(--ink); background: var(--btn); border: 0; border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+  button:hover { background: var(--btn-hover); }
+  button.on { background: var(--ink); color: var(--surface); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  .clock { font-size: 22px; font-weight: 650; min-width: 110px; font-variant-numeric: tabular-nums; }
+  input[type=range] { flex: 1; min-width: 240px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--ring); padding: 14px 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  .lbl { font-size: 12px; color: var(--ink-2); }
+  .num { font-size: 40px; font-weight: 650; line-height: 1.05; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; display: inline-flex; gap: 4px; align-items: center; font-weight: 600; }
+  .b-good { color: var(--good-text); box-shadow: inset 0 0 0 1px var(--good); }
+  .b-serious { background: var(--serious); color: #0b0b0b; }
+  .b-critical { background: var(--critical); color: #fff; }
+  .b-warning { background: var(--warning); color: #0b0b0b; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin: 6px 0 0; flex-wrap: wrap; }
+  .key { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 5px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+  .now { min-height: 40px; font-size: 13px; margin-top: 6px; }
+  .strip-wrap { margin-top: 16px; }
+  .strip-row { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; margin: 4px 0; }
+  .strip { height: 26px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink-2); font-weight: 500; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-top: 14px; }
+  .log { max-height: 320px; overflow: auto; }
+  .tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border-radius: 8px; z-index: 9;
+         box-shadow: 0 0 0 1px var(--ring), 0 4px 14px rgba(0,0,0,.12); padding: 6px 9px; font-size: 12px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Smart Shelf: one simulated pharmacy day, replayed</h1>
+  <div class="muted" id="sub"></div>
+</header>
+<main>
+  <div class="controls">
+    <button id="play">Play</button>
+    <span class="muted">Speed</span>
+    <span id="speeds"></span>
+    <span class="clock" id="clock">08:00:00</span>
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time of day">
+    <button id="nextev">Next shelf action</button>
+    <button id="nextbad">Next time the kit was wrong</button>
+  </div>
+  <div class="grid" id="slots"></div>
+  <section class="card strip-wrap">
+    <h2>The whole day at a glance</h2>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--ink-2)"></span>shelf action (truth)</span>
+      <span><span class="sw" style="background:var(--mismatch)"></span>kit shows a wrong count for more than 10 s (a ~3 s gap after every action is the normal update delay, not shown)</span>
+      <span><span class="sw" style="background:var(--critical)"></span>alert raised</span>
+      <span class="muted">Click a strip to jump there.</span>
+    </div>
+    <div id="strips"></div>
+  </section>
+  <div class="cols">
+    <section class="card"><h2>What happened (simulator truth)</h2><div class="log"><table><thead><tr><th>Time</th><th>Slot</th><th>Action</th><th class="n">Items</th><th class="n">Mass (g)</th></tr></thead><tbody id="tlog"></tbody></table></div></section>
+    <section class="card"><h2>What the kit reported</h2><div class="log"><table><thead><tr><th>Time</th><th>Slot</th><th>Report</th><th class="n">Count</th></tr></thead><tbody id="klog"></tbody></table></div></section>
+  </div>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+"use strict";
+const DATA = /*__DATA__*/null;
+const $ = s => document.querySelector(s);
+const SVGNS = "http://www.w3.org/2000/svg";
+const sv = (tag, a = {}) => { const n = document.createElementNS(SVGNS, tag); for (const k in a) n.setAttribute(k, a[k]); return n; };
+const el = (tag, a = {}, ...kids) => { const n = document.createElement(tag); for (const k in a) { if (k === "class") n.className = a[k]; else n.setAttribute(k, a[k]); }
+  for (const c of kids) n.append(c instanceof Node ? c : document.createTextNode(String(c))); return n; };
+const clock = t => { const s = Math.floor(DATA.day_start_h * 3600 + t); return [s / 3600 % 24, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":"); };
+const KIND = { single: "customer took 1", multi: "customer took several", return: "customer put 1 back", restock: "staff restocked",
+  press: "hand pressed / rested on plate", bump: "shelf bumped", misplace_out: "item taken to put elsewhere", misplace_in: "WRONG product put here",
+  fix: "staff removed the wrong product" };
+const ALERT = { LOW_STOCK: ["warning", "!"], UNKNOWN_CHANGE: ["serious", "?"], POSSIBLE_MISPLACE: ["serious", "?"], RECOUNT_NEEDED: ["serious", "#"],
+  SENSOR_FAULT: ["critical", "x"], OVERLOAD: ["critical", "x"] };
+const T = DATA.duration_s;
+let t = 0, playing = false, speed = 120, last = null;
+
+$("#sub").textContent = `Seed ${DATA.seed}. 4 slots, 12 h, ${DATA.slots.reduce((a, s) => a + s.truth.length, 0)} shelf actions. ` +
+  `Left number = what is really on the plate (simulator truth). Right number = what the kit shows, computed only from raw load-cell readings.`;
+
+function stepAt(steps, tt, init) { let v = init; for (const [ts, c] of steps) { if (ts <= tt) v = c; else break; } return v; }
+function shownAt(s, tt) { let v = s.stock; for (const e of s.events) { if (e.t <= tt) v = e.count; else break; } return v; }
+function foreignAt(s, tt) { let n = 0; for (const e of s.truth) if (e.end <= tt) { if (e.kind === "misplace_in") n++; if (e.kind === "fix") n--; } return n; }
+function activeAt(s, tt) { return s.truth.find(e => e.kind !== "bump" && e.t <= tt && tt <= e.end + 0.3); }
+
+// mismatch intervals per slot (sampled at 1 s)
+for (const s of DATA.slots) {
+  s.bad = []; let start = null;
+  for (let x = 0; x < T; x += 1) {
+    const bad = shownAt(s, x) !== stepAt(s.count_steps, x, s.stock);
+    if (bad && start === null) start = x;
+    if (!bad && start !== null) { if (x - start > 10) s.bad.push([start, x]); start = null; }
+  }
+  if (start !== null) s.bad.push([start, T]);
+}
+
+function build() {
+  const box = $("#slots");
+  for (const s of DATA.slots) {
+    box.append(el("section", { class: "card", id: "c" + s.id },
+      el("h2", {}, `Slot ${s.id} · ${s.name}`),
+      el("div", { class: "lbl" }, `one box ≈ ${s.mu} g (calibrated)`),
+      plate(s),
+      el("div", { class: "pair" },
+        el("div", {}, el("div", { class: "lbl" }, "Really on the plate"), el("div", { class: "num", "data-f": "true" }, "-")),
+        el("div", {}, el("div", { class: "lbl" }, "Kit shows"), el("div", { class: "num", "data-f": "shown" }, "-"))),
+      el("div", { "data-f": "agree", style: "margin-top:4px" }),
+      el("div", { class: "now", "data-f": "now" }),
+      el("div", { class: "legend" },
+        el("span", {}, el("span", { class: "key", style: "background:var(--series-1)" }), "measured by the kit"),
+        el("span", {}, el("span", { class: "key", style: "background:var(--truth)" }), "true force on plate")),
+      chart(s)));
+  }
+  const st = $("#strips");
+  for (const s of DATA.slots) {
+    const svg = sv("svg", { class: "strip", viewBox: "0 0 1000 26", preserveAspectRatio: "none", height: 26 });
+    for (const [a, b] of s.bad) svg.append(sv("rect", { x: a / T * 1000, y: 0, width: Math.max(1.5, (b - a) / T * 1000), height: 26, fill: "var(--mismatch)" }));
+    for (const e of s.truth) svg.append(sv("rect", { x: e.t / T * 1000, y: 7, width: 1.2, height: 12, fill: "var(--ink-2)" }));
+    for (const a of s.alerts) svg.append(sv("rect", { x: a.t / T * 1000 - 0.8, y: 0, width: 2.4, height: 6, fill: "var(--critical)" }));
+    const cur = sv("rect", { x: 0, y: 0, width: 2, height: 26, fill: "var(--ink)", "data-cur": 1 }); svg.append(cur);
+    svg.addEventListener("click", ev => { const r = svg.getBoundingClientRect(); seek((ev.clientX - r.left) / r.width * T); });
+    st.append(el("div", { class: "strip-row" }, el("span", { class: "muted" }, "Slot " + s.id), svg));
+  }
+  const sp = $("#speeds");
+  for (const x of [30, 120, 600, 3000]) {
+    const b = el("button", {}, x + "x"); b.dataset.s = x; if (x === speed) b.classList.add("on");
+    b.addEventListener("click", () => { speed = x; for (const o of sp.children) o.classList.toggle("on", o === b); }); sp.append(b);
+  }
+}
+
+function plate(s) {
+  const svg = sv("svg", { viewBox: "0 0 300 120", height: 120, "data-f": "plate" });
+  svg.append(sv("rect", { x: 10, y: 104, width: 280, height: 8, rx: 3, fill: "var(--plate)" }));
+  svg.append(sv("g", { "data-f": "boxes" }));
+  svg.append(sv("ellipse", { "data-f": "hand", cx: 150, cy: 40, rx: 60, ry: 22, fill: "var(--hand)", visibility: "hidden" }));
+  const ht = sv("text", { "data-f": "handt", x: 150, y: 44, "text-anchor": "middle", visibility: "hidden" }); ht.textContent = "hand"; svg.append(ht);
+  return svg;
+}
+function drawPlate(s, card) {
+  const g = card.querySelector("[data-f=boxes]"); g.textContent = "";
+  const n = stepAt(s.count_steps, t, s.stock), f = Math.max(0, foreignAt(s, t));
+  const per = 10, bw = 26, bh = 16;
+  for (let i = 0; i < n + f; i++) {
+    const col = i % per, row = Math.floor(i / per), foreign = i >= n;
+    const x = 14 + col * (bw + 2), y = 104 - (row + 1) * (bh + 2);
+    if (y < 0) break;
+    g.append(sv("rect", { x, y, width: bw, height: bh, rx: 3, fill: foreign ? "var(--series-2)" : "var(--box)", stroke: foreign ? "none" : "var(--box-edge)", "stroke-width": 0.6 }));
+    if (foreign) { const tx = sv("text", { x: x + bw / 2, y: y + 12, "text-anchor": "middle", style: "fill:#0b0b0b;font-weight:700" }); tx.textContent = "?"; g.append(tx); }
+  }
+  const act = activeAt(s, t);
+  for (const k of ["hand", "handt"]) card.querySelector(`[data-f=${k}]`).setAttribute("visibility", act && act.kind !== "bump" ? "visible" : "hidden");
+}
+
+function chart(s) {
+  const svg = sv("svg", { viewBox: "0 0 400 130", height: 130, preserveAspectRatio: "none", "data-f": "chart" });
+  svg.addEventListener("pointermove", ev => hover(ev, s, svg));
+  svg.addEventListener("pointerleave", () => { $("#tip").style.display = "none"; });
+  return svg;
+}
+const WIN = 120, PL = 52, PR = 6, PT = 6, PB = 18;
+function drawChart(s, card) {
+  const svg = card.querySelector("[data-f=chart]"); svg.textContent = "";
+  const W = svg.clientWidth || 400, H = 130; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const t0 = Math.max(0, Math.floor(t - WIN)), t1 = Math.max(t0 + 1, Math.floor(t));
+  const xs = [], ws = [], ts = [];
+  for (let i = t0; i <= t1 && i < s.w.length; i++) { xs.push(i); ws.push(s.w[i]); ts.push(s.true_w[i]); }
+  if (xs.length < 2) return;
+  let lo = Math.min(...ws, ...ts), hi = Math.max(...ws, ...ts);
+  if (hi - lo < 60) { const m = (hi + lo) / 2; lo = m - 30; hi = m + 30; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const X = v => PL + (v - (t - WIN)) / WIN * (W - PL - PR), Y = v => H - PB - (v - lo) / (hi - lo) * (H - PT - PB);
+  const step = [10, 20, 50, 100, 200, 500, 1000, 2000].find(st => (hi - lo) / st <= 4) || 5000;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    svg.append(sv("line", { x1: PL, x2: W - PR, y1: Y(v), y2: Y(v), stroke: "var(--grid)" }));
+    const tx = sv("text", { x: PL - 6, y: Y(v) + 4, "text-anchor": "end" }); tx.textContent = v.toLocaleString("en-US") + " g"; svg.append(tx);
+  }
+  svg.append(sv("line", { x1: PL, x2: W - PR, y1: H - PB, y2: H - PB, stroke: "var(--axis)" }));
+  for (const [f, lab] of [[0, "2 min ago"], [1, "now"]]) { const tx = sv("text", { x: f ? W - PR : PL, y: H - 4, "text-anchor": f ? "end" : "start" }); tx.textContent = lab; svg.append(tx); }
+  const path = arr => arr.map((v, i) => (i ? "L" : "M") + X(xs[i]).toFixed(1) + "," + Y(v).toFixed(1)).join("");
+  svg.append(sv("path", { d: path(ts), fill: "none", stroke: "var(--truth)", "stroke-width": 2 }));
+  svg.append(sv("path", { d: path(ws), fill: "none", stroke: "var(--series-1)", "stroke-width": 2 }));
+  svg._g = { X, W, xs, ws, ts };
+}
+function hover(ev, s, svg) {
+  const g = svg._g; if (!g) return;
+  const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * g.W;
+  let best = 0; g.xs.forEach((x, i) => { if (Math.abs(g.X(x) - px) < Math.abs(g.X(g.xs[best]) - px)) best = i; });
+  const tip = $("#tip"); tip.textContent = "";
+  tip.append(el("div", {}, el("b", {}, g.ws[best].toFixed(1) + " g"), " measured"), el("div", {}, el("b", {}, g.ts[best].toFixed(1) + " g"), " true force"),
+             el("div", { class: "muted" }, clock(g.xs[best])));
+  tip.style.display = "block"; tip.style.left = ev.clientX + 14 + "px"; tip.style.top = ev.clientY + 10 + "px";
+}
+
+function badge(kind, icon, text) { return el("span", { class: "badge b-" + kind }, el("span", { "aria-hidden": "true" }, icon), text); }
+
+function render() {
+  $("#clock").textContent = clock(t);
+  $("#scrub").value = Math.round(t / T * 1000);
+  for (const s of DATA.slots) {
+    const c = $("#c" + s.id);
+    const tr = stepAt(s.count_steps, t, s.stock), sh = shownAt(s, t), f = Math.max(0, foreignAt(s, t));
+    c.querySelector("[data-f=true]").textContent = tr + (f ? ` +${f}?` : "");
+    c.querySelector("[data-f=shown]").textContent = sh;
+    const ag = c.querySelector("[data-f=agree]"); ag.textContent = "";
+    ag.append(tr === sh ? badge("good", "✓", "kit agrees") : badge("serious", "≠", "kit differs right now"));
+    const now = c.querySelector("[data-f=now]"); now.textContent = "";
+    const act = activeAt(s, t); if (act) now.append(el("div", {}, "▶ ", KIND[act.kind] || act.kind));
+    const al = s.alerts.filter(a => a.t <= t && t - a.t < 60);
+    for (const a of al) { const [k, i] = ALERT[a.type] || ["serious", "!"]; now.append(badge(k, i, a.type.replace(/_/g, " ").toLowerCase()), " "); }
+    drawPlate(s, c); drawChart(s, c);
+  }
+  for (const cur of document.querySelectorAll("[data-cur]")) cur.setAttribute("x", t / T * 1000 - 1);
+  logs();
+}
+let lastLog = -1;
+function logs() {
+  const key = Math.floor(t / 5); if (key === lastLog) return; lastLog = key;
+  const rowsT = [], rowsK = [];
+  for (const s of DATA.slots) {
+    for (const e of s.truth) if (e.t <= t) rowsT.push([e.t, s.id, KIND[e.kind] || e.kind, e.k, e.mass]);
+    for (const e of s.events) if (e.t <= t) rowsK.push([e.t, s.id, `${e.status} ${e.k > 0 ? "+" : ""}${e.k} (${e.delta > 0 ? "+" : ""}${e.delta} g)`, e.count]);
+    for (const a of s.alerts) if (a.t <= t) rowsK.push([a.t, s.id, "ALERT " + a.type, ""]);
+  }
+  rowsT.sort((a, b) => b[0] - a[0]); rowsK.sort((a, b) => b[0] - a[0]);
+  const tl = $("#tlog"); tl.textContent = "";
+  for (const r of rowsT.slice(0, 40)) tl.append(el("tr", {}, el("td", {}, clock(r[0])), el("td", {}, r[1]), el("td", {}, r[2]), el("td", { class: "n" }, (r[3] > 0 ? "+" : "") + r[3]), el("td", { class: "n" }, r[4].toFixed(1))));
+  const kl = $("#klog"); kl.textContent = "";
+  for (const r of rowsK.slice(0, 40)) kl.append(el("tr", {}, el("td", {}, clock(r[0])), el("td", {}, r[1]), el("td", {}, r[2]), el("td", { class: "n" }, r[3])));
+}
+
+function seek(x) { t = Math.min(Math.max(0, x), T - 1); lastLog = -1; render(); }
+function frame(ts) {
+  if (playing) { if (last !== null) t += (ts - last) / 1000 * speed; if (t >= T - 1) { t = T - 1; playing = false; $("#play").textContent = "Play"; } render(); }
+  last = ts; requestAnimationFrame(frame);
+}
+$("#play").addEventListener("click", () => { playing = !playing; $("#play").textContent = playing ? "Pause" : "Play"; });
+$("#scrub").addEventListener("input", e => seek(e.target.value / 1000 * T));
+$("#nextev").addEventListener("click", () => {
+  const nx = DATA.slots.flatMap(s => s.truth.filter(e => e.kind !== "bump").map(e => e.t)).filter(x => x > t + 1).sort((a, b) => a - b)[0];
+  if (nx !== undefined) seek(nx - 3);
+});
+$("#nextbad").addEventListener("click", () => {
+  const nx = DATA.slots.flatMap(s => s.bad.map(([a]) => a).concat(s.alerts.map(a => a.t))).filter(x => x > t + 1).sort((a, b) => a - b)[0];
+  if (nx !== undefined) seek(nx - 5);
+});
+build(); seek(0); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

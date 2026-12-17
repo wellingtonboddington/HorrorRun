@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "author": "Smart Shelf capstone",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "cell1",
+      "top": -180,
+      "left": 260,
+      "attrs": {
+        "type": "5kg"
+      }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "cell2",
+      "top": -50,
+      "left": 260,
+      "attrs": {
+        "type": "5kg"
+      }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "cell3",
+      "top": 80,
+      "left": 260,
+      "attrs": {
+        "type": "5kg"
+      }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "cell4",
+      "top": 210,
+      "left": 260,
+      "attrs": {
+        "type": "5kg"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX0",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX0",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "cell1:DT",
+      "esp:D16",
+      "green",
+      []
+    ],
+    [
+      "cell1:SCK",
+      "esp:D17",
+      "blue",
+      []
+    ],
+    [
+      "cell1:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "cell1:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "cell2:DT",
+      "esp:D18",
+      "green",
+      []
+    ],
+    [
+      "cell2:SCK",
+      "esp:D19",
+      "blue",
+      []
+    ],
+    [
+      "cell2:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "cell2:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "cell3:DT",
+      "esp:D25",
+      "green",
+      []
+    ],
+    [
+      "cell3:SCK",
+      "esp:D26",
+      "blue",
+      []
+    ],
+    [
+      "cell3:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "cell3:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "cell4:DT",
+      "esp:D32",
+      "green",
+      []
+    ],
+    [
+      "cell4:SCK",
+      "esp:D33",
+      "blue",
+      []
+    ],
+    [
+      "cell4:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "cell4:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

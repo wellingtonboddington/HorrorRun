@@ -1,0 +1,17 @@
+# Slot 2 gets 10 boxes (100 g each), then 145 g of something that is not a whole number of boxes.
+name: 'Unknown mass on slot 2 raises UNKNOWN_CHANGE after the hold'
+version: 1
+author: 'Smart Shelf capstone'
+steps:
+  - wait-serial: 'READY'
+  - delay: 3000ms
+  - set-control:
+      part-id: cell2
+      name: load
+      value: 1.0
+  - wait-serial: 'EVENT slot=2 k=+10'
+  - set-control:
+      part-id: cell2
+      name: load
+      value: 1.145
+  - wait-serial: 'ALERT slot=2 type=UNKNOWN_CHANGE'

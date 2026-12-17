@@ -1,0 +1,14 @@
+# References and what each is used for
+
+| # | Source | Used for | Not used for |
+|---|---|---|---|
+| [1] | Falcão, J., Ruiz, C., Pan, S., Noh, H. Y., and Zhang, P. (2020). FAIM: Vision and weight sensing fusion framework for autonomous inventory monitoring in convenience stores. *Frontiers in Built Environment*, 6, 568372. https://doi.org/10.3389/fbuil.2020.568372 | Event detection from moving mean and variance; matching weight change to item weight distributions; the observation that items with weights in whole multiples are hard to tell apart; FAIM's 5 g noise used as the top of our noise sweep. | Their thresholds (0.01 kg², 61-sample window) and their 92.6% fused-system accuracy are **not** reused (spec 6.3). |
+| [2] | Steiner, S. H., and MacKay, R. J. (2004). Scale counting. *Technometrics*, 46(3), 348-354. https://doi.org/10.1198/004017004000000374 | var(count) ≈ nγ²(1 + n/p), bias ≈ nγ²/p for absolute counting; the 0.19-item gate on the absolute cross-check; the operating-range chart. | |
+| [3] | Avia Semiconductor. HX711 24-bit ADC for weigh scales, datasheet. https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf | 10/80 SPS; input noise 50/90 nV rms; settling 400/50 ms; full scale ±0.5·AVDD/128; AVDD ≥ 100 mV below supply (power options A/B); gain and offset drift; PD_SCK > 60 µs power-down (firmware critical section). | Mechanical noise, load-cell effects. |
+| [4] | Kok, C. L., et al. (2024). A novel and self-calibrating weighing sensor ... *Electronics*, 13(9), 1724. https://www.mdpi.com/2079-9292/13/9/1724 | Span temperature coefficient 0.015 %/°C (a load-cell datasheet value quoted there); the existence of a slow zero trend (modelled as a random walk). | No creep rate or time constant is given there; ours are ASSUMPTION. |
+| [5] | Munser, L., et al. (2025). Precise and continuous biomass measurement for plant growth using a low-cost sensor setup. *Sensors*, 25(15), 4770. https://doi.org/10.3390/s25154770 | Method only: temperature drift is linear and must use load-cell BODY temperature (first-order lag in our model); coefficients change between runs. | Their numbers (units not stated). |
+| [6] | Espressif Systems. ESP-FAQ, hardware design (GPIO16/17 used by PSRAM on WROVER). https://docs.espressif.com/projects/esp-faq/en/latest/hardware-related/hardware-design.html | Pin table restricted to ESP32-WROOM-32. | |
+| [7] | Wokwi. wokwi-hx711 part reference. https://docs.wokwi.com/parts/wokwi-hx711 (checked via the wokwi-docs GitHub repository, 17 Dec 2026) | Wokwi HX711 limits: 5 kg / 50 kg / gauge types, raw 0-2,100 for 5 kg, no channel B or gain settings; automation control `load` in kg. | Accuracy evidence. |
+
+No other sources are cited.  Every number not traceable to [1]-[7] is tagged `ASSUMPTION`
+in `config/params.yaml`.

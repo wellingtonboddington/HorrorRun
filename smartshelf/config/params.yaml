@@ -1,0 +1,130 @@
+# Smart Shelf Sensor Kit - every simulation and algorithm parameter, with its source.
+#
+# Each entry: value, unit, tag, source, note.
+# tag is one of: PAPER, DATASHEET, DERIVED, ASSUMPTION, MEASURED.
+# DERIVED values (K, noise in grams, ...) are computed by sim/config.py from the
+# entries below and listed in the report; they are not typed in here.
+# References [1]..[7] are listed in REFERENCES.md.
+
+hx711:
+  sample_rate_sps:      {value: 10,   unit: SPS,  tag: DATASHEET,  source: "[3]", note: "10 or 80 SPS on the internal oscillator; 80 is swept"}
+  noise_nv_10sps:       {value: 50,   unit: nV rms, tag: DATASHEET, source: "[3]", note: "input-referred, gain 128"}
+  noise_nv_80sps:       {value: 90,   unit: nV rms, tag: DATASHEET, source: "[3]", note: "input-referred, gain 128"}
+  settling_conversions: {value: 4,    unit: conversions, tag: DATASHEET, source: "[3]", note: "400 ms at 10 SPS, 50 ms at 80 SPS"}
+  filter_shape:         {value: moving_average, unit: "-", tag: ASSUMPTION, source: "-", note: "datasheet gives settling time only; 4-tap moving average used"}
+  gain:                 {value: 128,  unit: "-",  tag: DATASHEET,  source: "[3]", note: "channel A"}
+  adc_bits:             {value: 24,   unit: bit,  tag: DATASHEET,  source: "[3]", note: "two's complement, rails at -2^23 and 2^23-1"}
+  gain_drift_ppm_C:     {value: 5,    unit: ppm/C, tag: DATASHEET, source: "[3]", note: "added to the load-cell span coefficient"}
+  offset_drift_nv_C:    {value: 6,    unit: nV/C, tag: DATASHEET,  source: "[3]", note: "added to the load-cell zero coefficient"}
+  avdd_headroom_v:      {value: 0.1,  unit: V,    tag: DATASHEET,  source: "[3]", note: "AVDD must be >= 100 mV below VSUP"}
+  offset_counts_sd:     {value: 30000, unit: counts, tag: ASSUMPTION, source: "-", note: "unit-to-unit zero offset (bridge imbalance + ADC offset)"}
+
+loadcell:
+  capacity_g:           {value: 5000, unit: g,    tag: ASSUMPTION, source: "-", note: "project choice; 1000 g cell is swept"}
+  sensitivity_mv_v:     {value: 1.0,  unit: mV/V, tag: ASSUMPTION, source: "-", note: "replace with the chosen cell's datasheet value"}
+  k_unit_tolerance_pct: {value: 1.0,  unit: "%",  tag: ASSUMPTION, source: "-", note: "true K per unit drawn uniformly within +/- this"}
+  span_tc_pct_C:        {value: 0.015, unit: "%/C", tag: PAPER, source: "[4]", note: "load-cell datasheet value quoted in [4] (<0.15%/10 C)"}
+  zero_tc_pct_cap_10C:  {value: 0.02, unit: "% of capacity per 10 C", tag: ASSUMPTION, source: "-", note: "converted to g/C by the loader (5 kg: 0.1 g/C)"}
+  creep_frac_pct:       {value: 0.05, unit: "% of load", tag: ASSUMPTION, source: "-", note: "first-order creep amplitude"}
+  creep_tau_min:        {value: 10,   unit: min,  tag: ASSUMPTION, source: "-", note: "creep time constant"}
+  zero_drift_g_sqrth:   {value: 0.2,  unit: g/sqrt(h), tag: ASSUMPTION, source: "-", note: "random-walk zero drift, separate from creep and temperature ([4] reports a trend, no rate)"}
+  offcentre_sd_pct:     {value: 0.02, unit: "%",  tag: ASSUMPTION, source: "-", note: "replace with the cell's corner-load spec"}
+
+power:
+  option:               {value: A,    unit: "-",  tag: ASSUMPTION, source: "-", note: "A = split VCC 5 V / VDD 3.3 V module; B = single 3.3 V supply"}
+  excitation_a_v:       {value: 4.3,  unit: V,    tag: ASSUMPTION, source: "-", note: "common module regulator value; measure E+"}
+  excitation_b_v:       {value: 3.0,  unit: V,    tag: ASSUMPTION, source: "[3] limit <= 3.2 V", note: "3.3 V supply minus 100 mV headroom, rounded down"}
+
+noise:
+  sigma_x_g:            {value: 1.0,  unit: g per sample at 10 SPS, tag: ASSUMPTION, source: "-", note: "mechanical/other noise, swept 0.1 to 5 g; FAIM used 5 g for its hardware [1]"}
+  mode:                 {value: white, unit: "-", tag: ASSUMPTION, source: "-", note: "white or ar1"}
+  ar1_phi:              {value: 0.9,  unit: "-",  tag: ASSUMPTION, source: "-", note: "AR(1) coefficient per 10 SPS sample in ar1 mode"}
+
+environment:
+  temp_profile:         {value: cycle, unit: "-", tag: ASSUMPTION, source: "-", note: "cycle | ramp | constant"}
+  temp_min_c:           {value: 24,   unit: C,    tag: ASSUMPTION, source: "-", note: "daily minimum (03:00)"}
+  temp_max_c:           {value: 34,   unit: C,    tag: ASSUMPTION, source: "-", note: "daily maximum (15:00)"}
+  day_start_h:          {value: 8,    unit: h,    tag: ASSUMPTION, source: "-", note: "operating day 08:00-20:00"}
+  day_length_h:         {value: 12,   unit: h,    tag: ASSUMPTION, source: "-", note: "one run = one 12 h operating day"}
+  ramp_start_h:         {value: 1,    unit: h,    tag: ASSUMPTION, source: "-", note: "ramp profile: hold 24 C, ramp to 34 C ..."}
+  ramp_duration_h:      {value: 2,    unit: h,    tag: ASSUMPTION, source: "-", note: "... over this time, then hold"}
+  body_lag_tau_min:     {value: 20,   unit: min,  tag: ASSUMPTION, source: "-", note: "load-cell body follows air temperature with this lag [5]"}
+  temp_sensor_sd_c:     {value: 0.1,  unit: C,    tag: ASSUMPTION, source: "-", note: "optional body-temperature sensor noise (not used by the core yet)"}
+
+items:
+  mu_g:                 {value: 30,   unit: g,    tag: ASSUMPTION, source: "-", note: "nominal; swept 10 to 500 g"}
+  gamma_pct:            {value: 2.0,  unit: "% (sigma/mu)", tag: ASSUMPTION, source: "-", note: "swept 0.5 to 5 %"}
+  stock:                {value: 20,   unit: items, tag: ASSUMPTION, source: "-", note: "full-shelf stock level; swept"}
+  reorder_frac:         {value: 0.25, unit: "of stock", tag: ASSUMPTION, source: "-", note: "LOW_STOCK level = floor(stock * this)"}
+  calib_p:              {value: 25,   unit: items, tag: ASSUMPTION, source: "spec section 12", note: "project choice: calibration sample size"}
+  ref_mass_5kg_g:       {value: 1000, unit: g,    tag: ASSUMPTION, source: "-", note: "reference mass for K calibration, 5 kg cell"}
+  ref_mass_1kg_g:       {value: 500,  unit: g,    tag: ASSUMPTION, source: "-", note: "reference mass for K calibration, 1 kg cell"}
+  ref_mass_tol_pct:     {value: 0.05, unit: "%",  tag: ASSUMPTION, source: "-", note: "true reference mass drawn within +/- this"}
+
+traffic:
+  events_per_day:       {value: 20,   unit: per slot per 12 h, tag: ASSUMPTION, source: "-", note: "Poisson, until the survey"}
+  p_single:             {value: 0.70, unit: "-",  tag: ASSUMPTION, source: "-", note: "single-item removal"}
+  p_multi:              {value: 0.25, unit: "-",  tag: ASSUMPTION, source: "-", note: "2-5 items removed together"}
+  p_return:             {value: 0.05, unit: "-",  tag: ASSUMPTION, source: "-", note: "one previously removed item returned"}
+  dwell_min_s:          {value: 0.5,  unit: s,    tag: ASSUMPTION, source: "-", note: "hand dwell, uniform"}
+  dwell_max_s:          {value: 4.0,  unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  hand_contact_prob:    {value: 0.5,  unit: "-",  tag: ASSUMPTION, source: "-", note: "chance the hand touches the plate during an interaction"}
+  hand_contact_min_g:   {value: 10,   unit: g,    tag: ASSUMPTION, source: "-", note: ""}
+  hand_contact_max_g:   {value: 150,  unit: g,    tag: ASSUMPTION, source: "-", note: ""}
+  hand_cv_min:          {value: 0.03, unit: "-",  tag: ASSUMPTION, source: "-", note: "force unsteadiness of a hand (coefficient of variation)"}
+  hand_cv_max:          {value: 0.10, unit: "-",  tag: ASSUMPTION, source: "-", note: ""}
+  lift_ramp_min_s:      {value: 0.1,  unit: s,    tag: ASSUMPTION, source: "-", note: "time to lift an item off the plate"}
+  lift_ramp_max_s:      {value: 0.4,  unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  place_ramp_min_s:     {value: 0.05, unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  place_ramp_max_s:     {value: 0.2,  unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  impact_min_frac:      {value: 0.2,  unit: "x item weight", tag: ASSUMPTION, source: "-", note: "placement impact peak"}
+  impact_max_frac:      {value: 1.0,  unit: "x item weight", tag: ASSUMPTION, source: "-", note: ""}
+  impact_decay_min_s:   {value: 0.05, unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  impact_decay_max_s:   {value: 0.3,  unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  restock_delay_min:    {value: 10,   unit: min,  tag: ASSUMPTION, source: "-", note: "restock starts this long after stock reaches the reorder level"}
+  restock_batch_max:    {value: 5,    unit: items, tag: ASSUMPTION, source: "-", note: "items placed per restock interaction (1..max)"}
+  restock_gap_min_s:    {value: 10,   unit: s,    tag: ASSUMPTION, source: "-", note: "gap between restock interactions"}
+  restock_gap_max_s:    {value: 20,   unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  misplace_per_day:     {value: 1.0,  unit: per shelf per day, tag: ASSUMPTION, source: "-", note: "4-slot runs: an item from one slot put back into another"}
+  misplace_fix_prob:    {value: 0.5,  unit: "-",  tag: ASSUMPTION, source: "-", note: "chance staff later remove a misplaced item"}
+
+disturbances:
+  bumps_per_day:        {value: 3,    unit: per slot per day, tag: ASSUMPTION, source: "-", note: ""}
+  bump_min_g:           {value: 20,   unit: g,    tag: ASSUMPTION, source: "-", note: "peak"}
+  bump_max_g:           {value: 300,  unit: g,    tag: ASSUMPTION, source: "-", note: ""}
+  bump_decay_min_s:     {value: 0.2,  unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  bump_decay_max_s:     {value: 1.0,  unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  bump_freq_min_hz:     {value: 5,    unit: Hz,   tag: ASSUMPTION, source: "-", note: ""}
+  bump_freq_max_hz:     {value: 15,   unit: Hz,   tag: ASSUMPTION, source: "-", note: ""}
+  presses_per_day:      {value: 2,    unit: per slot per day, tag: ASSUMPTION, source: "-", note: "hand presses or rests on the plate, nothing taken"}
+  press_min_g:          {value: 50,   unit: g,    tag: ASSUMPTION, source: "-", note: ""}
+  press_max_g:          {value: 1500, unit: g,    tag: ASSUMPTION, source: "-", note: ""}
+  press_min_s:          {value: 1,    unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  press_max_s:          {value: 5,    unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+
+# ---------------------------------------------------------------------------
+# Core (detector / counter / alerts) settings.  Tuned on tuning seeds only
+# (0..99,999), then frozen.  See PROGRESS.md for the tuning log.
+core:
+  frozen_on:            {value: "2026-12-17 (tuning seeds 10000-10199; results/tuning.json)", unit: "-", tag: ASSUMPTION, source: "-", note: "date the thresholds were frozen"}
+  warmup_s:             {value: 120,  unit: s,    tag: ASSUMPTION, source: "-", note: "idle empty-slot recording used to measure noise at setup"}
+  median_taps:          {value: 3,    unit: samples, tag: ASSUMPTION, source: "spec 6.3", note: "spike filter"}
+  window_s:             {value: 0.7,  unit: s,    tag: ASSUMPTION, source: "spec 6.3", note: "moving mean/variance window W (tune 0.5-1.5)"}
+  var_k:                {value: 6,    unit: "x idle variance", tag: ASSUMPTION, source: "spec 6.3", note: "var_thr = var_k * measured idle variance"}
+  shift_h:              {value: 5,    unit: "x sigma_W", tag: ASSUMPTION, source: "spec 6.3", note: "mean-shift trigger"}
+  stable_s:             {value: 1.0,  unit: s,    tag: ASSUMPTION, source: "spec 6.3", note: "T_stable"}
+  after_s:              {value: 1.0,  unit: s,    tag: ASSUMPTION, source: "spec 6.3", note: "T_after"}
+  ref_tau_s:            {value: 20,   unit: s,    tag: ASSUMPTION, source: "-", note: "baseline: EMA of STABLE data delayed by one window (see report)"}
+  accept_nsig:          {value: 3,    unit: sigma, tag: ASSUMPTION, source: "spec 6.4", note: "residual acceptance band"}
+  band_frac:            {value: 0.5,  unit: "x mu_hat", tag: ASSUMPTION, source: "spec 6.4", note: "AMBIGUOUS when band >= this"}
+  abs_sd_gate:          {value: 0.19, unit: items, tag: ASSUMPTION, source: "spec 6.4", note: "absolute cross-check only when predicted SD below this"}
+  recount_n:            {value: 3,    unit: periods, tag: ASSUMPTION, source: "spec 6.4", note: "consecutive disagreeing stable periods before RECOUNT_NEEDED"}
+  abs_interval_s:       {value: 60,   unit: s,    tag: ASSUMPTION, source: "-", note: "a long STABLE stretch counts as one stable period per interval"}
+  fault_missing_n:      {value: 3,    unit: conversions, tag: ASSUMPTION, source: "spec 6.5", note: ""}
+  fault_repeat_n:       {value: 10,   unit: samples, tag: ASSUMPTION, source: "spec 6.5", note: ""}
+  fault_neg_frac:       {value: 0.05, unit: "x capacity", tag: ASSUMPTION, source: "spec 6.5", note: ""}
+  overload_hold_s:      {value: 1.0,  unit: s,    tag: ASSUMPTION, source: "-", note: "moving mean above capacity this long"}
+  unknown_hold_s:       {value: 10,   unit: s,    tag: ASSUMPTION, source: "-", note: "UNKNOWN_CHANGE / POSSIBLE_MISPLACE held this long; mass that leaves again was a hand"}
+  add_hold_k:           {value: 2,    unit: items, tag: ASSUMPTION, source: "-", note: "additions of >= this many items must stay stable add_hold_s longer (hands always add force)"}
+  add_hold_s:           {value: 4.0,  unit: s,    tag: ASSUMPTION, source: "-", note: "extra stability for multi-item additions; presses last 1-5 s"}
+  misplace_kmax:        {value: 3,    unit: items, tag: ASSUMPTION, source: "spec 6.5", note: ""}

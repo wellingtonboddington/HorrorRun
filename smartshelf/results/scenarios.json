@@ -1,0 +1,315 @@
+{
+ "seeds": "tuning seeds 0..9",
+ "rows": [
+  {
+   "num": 1,
+   "title": "Empty slot idle 8 h, temperature cycle",
+   "expected": "No events, no alerts",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "events=0 alerts=0",
+   "failures": []
+  },
+  {
+   "num": 1,
+   "title": "Empty slot idle 8 h, temperature cycle",
+   "expected": "No events, no alerts",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "events=0 alerts=0 | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 2,
+   "title": "Remove one item; return one item",
+   "expected": "k = -1, then +1",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[-1, 1]",
+   "failures": []
+  },
+  {
+   "num": 2,
+   "title": "Remove one item; return one item",
+   "expected": "k = -1, then +1",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[-1, 1] | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 3,
+   "title": "Remove 2 to 5 items together",
+   "expected": "k = -2, -3, -4, -5",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[-2, -3, -4, -5]",
+   "failures": []
+  },
+  {
+   "num": 3,
+   "title": "Remove 2 to 5 items together",
+   "expected": "k = -2, -3, -4, -5",
+   "slots": 4,
+   "passed": 9,
+   "runs": 10,
+   "example": "k=[-2, -3, -4, -5] | other slots as expected=True",
+   "failures": [
+    [
+     8,
+     "k=[-2, -3, 0, -4, -5] | other slots as expected=True"
+    ]
+   ]
+  },
+  {
+   "num": 4,
+   "title": "Rapid consecutive removals (0.6 s apart, closer than the window)",
+   "expected": "Merged into one event with total k = -2",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[-2] (merged into one event)",
+   "failures": []
+  },
+  {
+   "num": 4,
+   "title": "Rapid consecutive removals (0.6 s apart, closer than the window)",
+   "expected": "Merged into one event with total k = -2",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[-2] (merged into one event) | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 5,
+   "title": "Hand presses/rests on the plate (50-1500 g, 1-5 s), nothing taken",
+   "expected": "No count change",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "events=0 statuses=[] alerts=[]",
+   "failures": []
+  },
+  {
+   "num": 5,
+   "title": "Hand presses/rests on the plate (50-1500 g, 1-5 s), nothing taken",
+   "expected": "No count change",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "events=0 statuses=[] alerts=[] | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 6,
+   "title": "Shelf bumps; placement with impact",
+   "expected": "No false event; placement counted (+1) after settling",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[1] alerts=[]",
+   "failures": []
+  },
+  {
+   "num": 6,
+   "title": "Shelf bumps; placement with impact",
+   "expected": "No false event; placement counted (+1) after settling",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[1] alerts=[] | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 7,
+   "title": "Wrong product placed: B (52 g), then near-identical A2 (30.3 g)",
+   "expected": "B: POSSIBLE_MISPLACE or UNKNOWN_CHANGE; A2: silent (+1) but flagged at setup",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "misplace alerts=['POSSIBLE_MISPLACE']; A/A2 look-alike warning=True; final count 21 vs true 20 (A2 counted silently)",
+   "failures": []
+  },
+  {
+   "num": 7,
+   "title": "Wrong product placed: B (52 g), then near-identical A2 (30.3 g)",
+   "expected": "B: POSSIBLE_MISPLACE or UNKNOWN_CHANGE; A2: silent (+1) but flagged at setup",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "misplace alerts=['POSSIBLE_MISPLACE']; A/A2 look-alike warning=True; final count 21 vs true 20 (A2 counted silently) | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 8,
+   "title": "Item removed and replaced by one of equal weight in one event",
+   "expected": "Expected failure: no event (documented)",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "no event: the swap is invisible (expected failure reproduced)",
+   "failures": []
+  },
+  {
+   "num": 8,
+   "title": "Item removed and replaced by one of equal weight in one event",
+   "expected": "Expected failure: no event (documented)",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "no event: the swap is invisible (expected failure reproduced) | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 9,
+   "title": "Temperature ramp 24->34 C, 4 h static load of 20 items (creep)",
+   "expected": "No false events; absolute check within bias or RECOUNT_NEEDED",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "events=0; end level/mu_hat - true count = -0.225 items; n_abs=20; RECOUNT_NEEDED=False",
+   "failures": []
+  },
+  {
+   "num": 9,
+   "title": "Temperature ramp 24->34 C, 4 h static load of 20 items (creep)",
+   "expected": "No false events; absolute check within bias or RECOUNT_NEEDED",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "events=0; end level/mu_hat - true count = +0.015 items; n_abs=20; RECOUNT_NEEDED=False | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 10,
+   "title": "Partly used pack (60% weight) returned",
+   "expected": "UNKNOWN_CHANGE",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[-1, 0] alerts=['UNKNOWN_CHANGE']",
+   "failures": []
+  },
+  {
+   "num": 10,
+   "title": "Partly used pack (60% weight) returned",
+   "expected": "UNKNOWN_CHANGE",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[-1, 0] alerts=['UNKNOWN_CHANGE'] | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 11,
+   "title": "Power cut 110-170 s; 2 items removed while off",
+   "expected": "Count restored from NVS; absolute check reconciles or RECOUNT_NEEDED",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "final count 17 (true 17); resync events=[(-2, 'OK')]; RECOUNT_NEEDED=False",
+   "failures": []
+  },
+  {
+   "num": 11,
+   "title": "Power cut 110-170 s; 2 items removed while off",
+   "expected": "Count restored from NVS; absolute check reconciles or RECOUNT_NEEDED",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "final count 17 (true 17); resync events=[(-2, 'OK')]; RECOUNT_NEEDED=False | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 12,
+   "title": "Sensor disconnected (60-90 s), broken wire (150-170 s), 5 kg overload",
+   "expected": "SENSOR_FAULT; OVERLOAD",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "SENSOR_FAULT reasons=[1, 2] (1=no data, 2=rail) OVERLOAD=True; final 20 true 20",
+   "failures": []
+  },
+  {
+   "num": 12,
+   "title": "Sensor disconnected (60-90 s), broken wire (150-170 s), 5 kg overload",
+   "expected": "SENSOR_FAULT; OVERLOAD",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "SENSOR_FAULT reasons=[1, 2] (1=no data, 2=rail) OVERLOAD=True; final 20 true 20 | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 13,
+   "title": "Item slid on slowly over 5 s, no impact (15 g box)",
+   "expected": "Detected by the mean-shift trigger",
+   "slots": 1,
+   "passed": 9,
+   "runs": 10,
+   "example": "k=[1]; trigger=mean-shift",
+   "failures": [
+    [
+     3,
+     "k=[1]; trigger=variance"
+    ]
+   ]
+  },
+  {
+   "num": 13,
+   "title": "Item slid on slowly over 5 s, no impact (15 g box)",
+   "expected": "Detected by the mean-shift trigger",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[1]; trigger=mean-shift | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 13,
+   "title": "Item slid on slowly over 5 s, no impact (30 g box)",
+   "expected": "Detected (note: a 30 g box over 5 s already exceeds var_thr)",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[1]; trigger=variance",
+   "failures": []
+  },
+  {
+   "num": 13,
+   "title": "Item slid on slowly over 5 s, no impact (30 g box)",
+   "expected": "Detected (note: a 30 g box over 5 s already exceeds var_thr)",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "k=[1]; trigger=variance | other slots as expected=True",
+   "failures": []
+  },
+  {
+   "num": 14,
+   "title": "Multiples: 60 g product added to the 30 g slot",
+   "expected": "Look-alike warning at setup; silent miscount (+2) documented",
+   "slots": 1,
+   "passed": 10,
+   "runs": 10,
+   "example": "look-alike A x2 ~ M60 x1 warned=True; k=[2]; final 22 vs true own count 20",
+   "failures": []
+  },
+  {
+   "num": 14,
+   "title": "Multiples: 60 g product added to the 30 g slot",
+   "expected": "Look-alike warning at setup; silent miscount (+2) documented",
+   "slots": 4,
+   "passed": 10,
+   "runs": 10,
+   "example": "look-alike A x2 ~ M60 x1 warned=True; k=[2]; final 22 vs true own count 20 | other slots as expected=True",
+   "failures": []
+  }
+ ]
+}

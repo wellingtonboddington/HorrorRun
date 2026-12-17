@@ -1,0 +1,5 @@
+# Wokwi simulation of the firmware (build first: pio run -e wokwi)
+[wokwi]
+version = 1
+firmware = ".pio/build/wokwi/firmware.bin"
+elf = ".pio/build/wokwi/firmware.elf"

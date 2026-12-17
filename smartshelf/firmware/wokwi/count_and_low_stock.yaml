@@ -1,0 +1,28 @@
+# Wokwi automation scenario: wiring, HX711 protocol, state machine, LOW_STOCK.
+# Wokwi demo product = 100 g boxes (firmware WOKWI defaults).  Load control is in kg.
+name: 'Slot 1 counts boxes and raises LOW_STOCK'
+version: 1
+author: 'Smart Shelf capstone'
+steps:
+  - wait-serial: 'READY'
+  - delay: 3000ms
+  - set-control:
+      part-id: cell1
+      name: load
+      value: 2.0
+  - wait-serial: 'EVENT slot=1 k=+20'
+  - set-control:
+      part-id: cell1
+      name: load
+      value: 1.9
+  - wait-serial: 'EVENT slot=1 k=-1'
+  - set-control:
+      part-id: cell1
+      name: load
+      value: 1.6
+  - wait-serial: 'EVENT slot=1 k=-3'
+  - set-control:
+      part-id: cell1
+      name: load
+      value: 0.5
+  - wait-serial: 'ALERT slot=1 type=LOW_STOCK'

@@ -1,0 +1,282 @@
+"""Figures for the report and the presentation (results/figures/*.png).
+
+    python -m experiments.figures
+"""
+from __future__ import annotations
+
+import json
+import os
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+from core.setup_checks import abs_count_nmax  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RES = os.path.join(ROOT, "results")
+FIG = os.path.join(RES, "figures")
+# reference palette (dataviz skill): series slots, chrome, status
+S1, S2, S3 = "#257de0", "#f47230", "#00b894"
+INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
+GOOD, CRIT = "#0aac23", "#dc3c3d"
+SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
+
+plt.rcParams.update({
+    "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"], "font.size": 10,
+    "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2, "axes.titlecolor": INK,
+    "axes.titlesize": 11, "axes.titleweight": "bold", "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.axisbelow": True, "legend.frameon": False,
+    "figure.dpi": 100, "savefig.dpi": 200, "savefig.bbox": "tight",
+})
+
+
+def load(name):
+    p = os.path.join(RES, "mc", name)
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+def save(fig, name):
+    os.makedirs(FIG, exist_ok=True)
+    fig.savefig(os.path.join(FIG, name), facecolor="white")
+    plt.close(fig)
+    print("figure", name)
+
+
+def ci_err(v, scale=1.0):
+    return [[(v[0] - v[1]) * scale], [(v[2] - v[0]) * scale]]
+
+
+def fig_targets():
+    nom, s4 = load("nominal.json"), load("shelf4.json")
+    if not nom:
+        return
+    conds = [("1 slot", nom["agg"])] + ([("4 slots", s4["agg"])] if s4 else [])
+    panels = [("Single-item k correct", "single_k_correct", 100, "%", 98, "lower CI bound must be ≥ 98%"),
+              ("Displayed quantity correct", "time_correct", 100, "%", 98, "lower CI bound must be ≥ 98%"),
+              ("Update delay, 95th pct", "delay_p95_single", 1, "s", 3, "upper CI bound must be < 3 s"),
+              ("False alerts per slot-day", "false_alerts_total", 1, "", 1, "upper CI bound must be < 1")]
+    fig, axs = plt.subplots(1, 4, figsize=(13, 3.0))
+    for ax, (title, key, sc, unit, tgt, rule) in zip(axs, panels):
+        for i, (lab, agg) in enumerate(conds):
+            v = agg[key]
+            ax.errorbar([i], [v[0] * sc], yerr=ci_err(v, sc), fmt="o", color=S1, ms=7, capsize=5, lw=2)
+            ax.annotate(f"{v[0]*sc:.2f}{unit}", (i, v[0] * sc), xytext=(10, 0), textcoords="offset points",
+                        va="center", color=INK, fontsize=9)
+        ax.axhline(tgt, color=CRIT, lw=1.2)
+        ax.text(len(conds) - 0.5, tgt, " target", color=CRIT, va="bottom", ha="right", fontsize=8)
+        ax.set_xticks(range(len(conds)), [c[0] for c in conds])
+        ax.set_xlim(-0.6, len(conds) - 0.4)
+        ax.set_title(title, loc="left")
+        ax.set_xlabel(rule, fontsize=8)
+        if key == "false_alerts_total":
+            ax.set_ylim(0, 1.2)
+        elif key == "delay_p95_single":
+            ax.set_ylim(2.0, 3.3)
+        else:
+            ax.set_ylim(97, 100.2)
+    fig.suptitle("Pass targets under the nominal condition (test seeds, 95% CIs)", x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout()
+    save(fig, "targets.png")
+
+
+def fig_tradeoff():
+    p = os.path.join(RES, "tuning.json")
+    if not os.path.exists(p):
+        return
+    t = json.load(open(p))
+    rows, ch = t["rows"], t["chosen"]
+    fig, ax = plt.subplots(figsize=(6.8, 4.2))
+    x = [r["delay_p95"] for r in rows]
+    y = [r["single"] * 100 for r in rows]
+    ax.scatter(x, y, s=36, color=S1, edgecolor="white", linewidth=1.2, zorder=3, label="one tuning setting")
+    ax.scatter([ch["delay_p95"]], [ch["single"] * 100], s=120, facecolor="none", edgecolor=INK, linewidth=2, zorder=4)
+    o = ch["overrides"]
+    ax.annotate(f"chosen: W={o['core.window_s']} s, T_stable={o['core.stable_s']} s,\nT_after={o['core.after_s']} s, var_k={o['core.var_k']}",
+                (ch["delay_p95"], ch["single"] * 100), xytext=(-190, 10), textcoords="offset points", fontsize=8.5, color=INK,
+                arrowprops=dict(arrowstyle="-", color=INK2))
+    ax.axvline(3.0, color=CRIT, lw=1.2)
+    ax.axhline(98.0, color=CRIT, lw=1.2)
+    ax.text(3.0, ax.get_ylim()[0], " delay target", color=CRIT, fontsize=8, va="bottom")
+    ax.text(ax.get_xlim()[0], 98.0, " accuracy target", color=CRIT, fontsize=8, va="bottom")
+    ax.set_xlabel("Update delay, 95th percentile (s)")
+    ax.set_ylabel("Single-item k correct (%)")
+    ax.set_title("Waiting longer rejects resting hands but slows the display", loc="left")
+    ax.legend(loc="lower right", fontsize=8)
+    save(fig, "tradeoff.png")
+
+
+def fig_sweeps():
+    sw, nom = load("sweeps.json"), load("nominal.json")
+    if not sw or not nom:
+        return
+    nomv = {"sigma_x": 1.0, "gamma": 2.0, "mu": 30, "stock": 20, "temp": "cycle", "capacity": 5000,
+            "excitation": "A", "noise_mode": "white", "rate": 10}
+    labels = {"sigma_x": "Extra noise σx (g)", "gamma": "Item weight spread γ (%)", "mu": "Item weight μ (g)",
+              "stock": "Stock level (items)", "temp": "Temperature profile", "capacity": "Load-cell capacity (g)",
+              "excitation": "Excitation option", "noise_mode": "Noise type", "rate": "Sample rate (SPS)"}
+    keys = [k for k in labels if k in sw]
+    fig, axs = plt.subplots(3, 3, figsize=(13, 9))
+    for ax, k in zip(axs.flat, keys):
+        pts = [(nomv[k], nom["agg"])] + [(r["value"], r["agg"]) for r in sw[k]]
+        numeric = all(isinstance(v, (int, float)) for v, _ in pts)
+        if numeric:
+            pts.sort(key=lambda z: z[0])
+        xs = list(range(len(pts)))
+        for metric, col, lab in (("single_k_correct", S1, "single-item k correct"), ("time_correct", S2, "quantity correct (time share)")):
+            y = [a[metric][0] * 100 for _, a in pts]
+            lo = [a[metric][0] * 100 - a[metric][1] * 100 for _, a in pts]
+            hi = [a[metric][2] * 100 - a[metric][0] * 100 for _, a in pts]
+            ax.errorbar(xs, y, yerr=[lo, hi], fmt="o-", color=col, ms=5, lw=2, capsize=3, label=lab)
+        ax.axhline(98, color=CRIT, lw=1)
+        ax.set_xticks(xs, [str(v) for v, _ in pts])
+        for i, (v, _) in enumerate(pts):
+            if v == nomv[k]:
+                ax.get_xticklabels()[i].set_fontweight("bold")
+        ax.set_title(labels[k], loc="left")
+        ymin = min(min(a["single_k_correct"][1], a["time_correct"][1]) for _, a in pts) * 100
+        ax.set_ylim(max(0, min(96, ymin - 1)), 100.5)
+        ax.set_ylabel("%")
+    axs.flat[0].legend(loc="lower left", fontsize=8)
+    for ax in list(axs.flat)[len(keys):]:
+        ax.axis("off")
+    fig.suptitle("Sensitivity sweeps (1,000 test-seed days per point; nominal value in bold; red line = 98% target)",
+                 x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout()
+    save(fig, "sweeps_accuracy.png")
+    # delay and false alerts
+    fig, axs = plt.subplots(3, 3, figsize=(13, 9))
+    for ax, k in zip(axs.flat, keys):
+        pts = [(nomv[k], nom["agg"])] + [(r["value"], r["agg"]) for r in sw[k]]
+        if all(isinstance(v, (int, float)) for v, _ in pts):
+            pts.sort(key=lambda z: z[0])
+        xs = list(range(len(pts)))
+        y = [a["delay_p95_single"][0] for _, a in pts]
+        ax.plot(xs, y, "o-", color=S1, lw=2, ms=5, label="p95 update delay (s)")
+        f = [a["false_alerts_total"][0] for _, a in pts]
+        ax.plot(xs, f, "s-", color=S2, lw=2, ms=5, label="false alerts / slot-day")
+        ax.axhline(3, color=CRIT, lw=1)
+        ax.axhline(1, color=CRIT, lw=1)
+        ax.set_xticks(xs, [str(v) for v, _ in pts])
+        ax.set_title(labels[k], loc="left")
+        ax.set_ylim(0, max(3.5, max(y + f) * 1.1))
+    axs.flat[0].legend(loc="center left", fontsize=8)
+    for ax in list(axs.flat)[len(keys):]:
+        ax.axis("off")
+    fig.suptitle("Sweeps: delay and false alerts (red lines = targets 3 s and 1 per day)", x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout()
+    save(fig, "sweeps_delay_alerts.png")
+
+
+def fig_heatmap():
+    g = load("grid.json")
+    if not g:
+        return
+    mus = sorted({c["mu"] for c in g["cells"]})
+    gs = sorted({c["gamma"] for c in g["cells"]})
+    M = np.full((len(gs), len(mus)), np.nan)
+    for c in g["cells"]:
+        M[gs.index(c["gamma"]), mus.index(c["mu"])] = c["agg"]["single_k_correct"][0] * 100
+    fig, ax = plt.subplots(figsize=(6.5, 4))
+    from matplotlib.colors import LinearSegmentedColormap
+    cmap = LinearSegmentedColormap.from_list("seq", SEQ)
+    im = ax.imshow(M, cmap=cmap, vmin=95, vmax=100, aspect="auto", origin="lower")
+    for i in range(len(gs)):
+        for j in range(len(mus)):
+            v = M[i, j]
+            ax.text(j, i, f"{v:.1f}", ha="center", va="center", color="white" if v > 98.6 else INK, fontsize=9)
+    ax.set_xticks(range(len(mus)), [f"{m} g" for m in mus])
+    ax.set_yticks(range(len(gs)), [f"{x}%" for x in gs])
+    ax.set_xlabel("Item weight μ")
+    ax.set_ylabel("Weight spread γ = σ/μ")
+    ax.grid(False)
+    cb = fig.colorbar(im, ax=ax)
+    cb.set_label("single-item k correct (%)")
+    ax.set_title(f"Event counting accuracy over item weight and spread ({g['runs_per_cell']} days per cell)", loc="left", fontsize=10)
+    save(fig, "heatmap_mu_gamma.png")
+
+
+def fig_abs():
+    a = load("abs_counting.json")
+    if not a:
+        return
+    cells = a["cells"]
+    gs = sorted({c["gamma"] for c in cells})
+    ns = sorted({c["n"] for c in cells})
+    fig, axs = plt.subplots(1, 2, figsize=(13, 4.4), gridspec_kw={"width_ratios": [1.15, 1]})
+    ax = axs[0]
+    M = np.full((len(gs), len(ns)), np.nan)
+    for c in cells:
+        M[gs.index(c["gamma"]), ns.index(c["n"])] = c["correct"] / c["reps"] * 100
+    from matplotlib.colors import LinearSegmentedColormap
+    cmap = LinearSegmentedColormap.from_list("seq", SEQ)
+    im = ax.imshow(M, cmap=cmap, vmin=40, vmax=100, aspect="auto", origin="lower")
+    for i in range(len(gs)):
+        for j in range(len(ns)):
+            ax.text(j, i, f"{M[i, j]:.0f}", ha="center", va="center", color="white" if M[i, j] > 75 else INK, fontsize=8.5)
+    # Steiner-MacKay bound: largest n with predicted SD < 0.19 (99.15% correct after rounding)
+    bx, by = [], []
+    for i, g in enumerate(gs):
+        nmax = abs_count_nmax(g / 100, 25, 0.35, float(a["mu_g"]))
+        j = np.interp(nmax, ns, range(len(ns)))
+        bx += [j + 0.5 * (j < len(ns) - 1)]
+        by += [i]
+    ax.plot(bx, by, color=S2, lw=2.5, marker="o", ms=5, label="Steiner–MacKay bound: SD = 0.19 item")
+    ax.set_xticks(range(len(ns)), ns)
+    ax.set_yticks(range(len(gs)), [f"{g}%" for g in gs])
+    ax.set_xlabel("Items on the plate (stock level n)")
+    ax.set_ylabel("Weight spread γ")
+    ax.grid(False)
+    ax.legend(loc="upper right", fontsize=8, frameon=True, facecolor="white")
+    fig.colorbar(im, ax=ax).set_label("absolute count correct (%)")
+    ax.set_title("Safe range of ABSOLUTE counting (total weight ÷ μ̂)", loc="left")
+    ax = axs[1]
+    for g, col in zip([1.0, 2.0, 5.0], [S1, S2, S3]):
+        cs = sorted([c for c in cells if c["gamma"] == g], key=lambda c: c["n"])
+        ax.plot([c["n"] for c in cs], [c["emp_sd"] for c in cs], "o", color=col, ms=6, label=f"γ={g}% simulated")
+        nn = np.linspace(1, max(ns), 200)
+        th = [np.sqrt(n * (g / 100) ** 2 * (1 + n / 25) + 2 * (0.35 / a["mu_g"]) ** 2) for n in nn]
+        ax.plot(nn, th, "-", color=col, lw=2, label=f"γ={g}% Steiner–MacKay")
+    ax.axhline(0.19, color=CRIT, lw=1.2)
+    ax.text(max(ns), 0.19, "0.19 item gate ", color=CRIT, ha="right", va="bottom", fontsize=8)
+    ax.set_xlabel("Items on the plate (n)")
+    ax.set_ylabel("SD of absolute count (items)")
+    ax.set_title("Simulation matches the predicted SD", loc="left")
+    ax.legend(fontsize=7.5, ncol=2)
+    ax.set_ylim(0, 1.6)
+    fig.tight_layout()
+    save(fig, "abs_counting.png")
+
+
+def fig_delay():
+    nom = load("nominal.json")
+    if not nom:
+        return
+    d = np.array(nom["delays_single"])
+    fig, ax = plt.subplots(figsize=(6.8, 3.4))
+    ax.hist(d, bins=np.arange(1.5, 6.01, 0.1), color=S1, rwidth=0.85)
+    p95 = np.quantile(d, 0.95)
+    ax.axvline(p95, color=INK, lw=1.5)
+    ax.text(p95, ax.get_ylim()[1] * 0.92, f"  p95 = {p95:.2f} s", color=INK, fontsize=9)
+    ax.axvline(3.0, color=CRIT, lw=1.2)
+    ax.text(3.0, ax.get_ylim()[1] * 0.75, "  target 3 s", color=CRIT, fontsize=9)
+    ax.set_xlabel("Seconds from the item settling to the dashboard update")
+    ax.set_ylabel("single-item events")
+    ax.set_title(f"Update delay, nominal condition (n = {len(d):,})", loc="left")
+    ax.set_xlim(1.5, 6)
+    save(fig, "delay_hist.png")
+
+
+def main():
+    fig_targets()
+    fig_tradeoff()
+    fig_sweeps()
+    fig_heatmap()
+    fig_abs()
+    fig_delay()
+
+
+if __name__ == "__main__":
+    main()

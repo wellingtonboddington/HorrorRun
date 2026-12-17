@@ -1,0 +1,6 @@
+# Shelf layout.  Pins are for an ESP32-WROOM-32 board (spec section 5).
+slots:
+  - {id: 1, product: A, capacity_g: 5000, dt_pin: 16, sck_pin: 17, stock: 20}
+  - {id: 2, product: B, capacity_g: 5000, dt_pin: 18, sck_pin: 19, stock: 20}
+  - {id: 3, product: C, capacity_g: 5000, dt_pin: 25, sck_pin: 26, stock: 20}
+  - {id: 4, product: D, capacity_g: 5000, dt_pin: 32, sck_pin: 33, stock: 20}
