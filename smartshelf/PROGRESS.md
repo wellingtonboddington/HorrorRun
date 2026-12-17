@@ -93,3 +93,33 @@ embedded in the firmware. Offline replay: `viewer/sim_viewer.html`.
 - [ ] Replace ASSUMPTION values with MEASURED ones; rerun `python run.py reproduce`.
 - [ ] Run the same scripted actions on the bench and in the simulator; compare event-by-event.
 - [ ] IE evaluation: time manual counting vs system-assisted counting against a verified true count.
+
+## Added study: camera, weight, or both; expiry dates (2026-12-17, at the project owner's request)
+
+The spec had the camera out of scope (stubbed). The owner asked to simulate a visual sensor, compare it with weight and
+with both together, and to track expiry dates with staff checking dates at restock. Added:
+
+* `sim/shelf.py`: each box has a lot and expiry date (own random stream, so the earlier weight results are unchanged:
+  the golden-trace parity test still passes); each interaction logs exactly which boxes moved; staff inputs ("Restock",
+  date keyed in, date checked on a return) are logged as UI inputs.
+* `sim/camera.py`: per-visit camera reports with assumed error rates (all `camera:` in params.yaml, ASSUMPTION).
+* `core/camfusion.py`: camera-only counter, weight + camera fusion, expiry-date ledger. Sensor and staff inputs only;
+  a test checks that nothing in `core/` imports the simulator.
+* `config/costs.yaml`: indicative prices from a web search, with links (not quotes).
+
+**Fusion design changes, all on tuning seeds 30,000-30,099 (100 days), before any test run:**
+
+| Problem seen | Change |
+|---|---|
+| Camera noticed the hand but saw no box: weight-only explanations were dropped, a real misplacement became "unknown" | Every explanation is always considered; the camera report only re-weights them |
+| Decision waited for the hand to leave even when weight and camera agreed: p95 delay 3.21 s | Agreeing cases decide when both have reported; only disagreements wait for the hand to leave |
+| A misread box (D read as B) was scored as a phantom: "4 out + 1 A in" won | Camera likelihood matches reports to true boxes (exact / wrong product / wrong direction / phantom / unseen); mixed in-and-out explanations get a lower prior |
+| One weight event spanning two camera visits (two people seconds apart) | Weight events and camera visits are joined into connected groups |
+| A box of another product leaving that the fusion never saw arrive | Allowed with a low prior |
+| Stale "wrong product on the plate" list corrupted the absolute weight check | If the scale agrees with the count only without that list, the list is cleared |
+| Snapshots (3% miss per box) overrode a correct weight count at low stock | In the fusion, snapshots only settle a count that is already uncertain; camera-only uses the max of 5 snapshots |
+| Unseen-box probability ignored multi-box grabs; a staff restock read as "2 boxes + 2 of another product" | Unseen probability follows the per-grab model; a "Restock" press divides the other-product prior by 10 |
+
+Tuning-seed result after these changes (100 days): fused quantity correct 99.23 % vs weight 98.42 %, end of day 99.25 %
+vs 97.5 %, misplacements caught 100 % vs 90 %, false alerts 0.142 vs 0.133, p95 delay 2.94 s vs 2.93 s. Then frozen and
+run once on test seeds 1,200,000-1,200,999 (blind-spot cases 1,300,000+). Results: `results/REPORT.md` sections 8-9.

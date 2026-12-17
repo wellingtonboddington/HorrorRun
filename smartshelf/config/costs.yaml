@@ -1,0 +1,36 @@
+# Indicative component prices, found by web search on 2026-12-17.  NOT quotes: listings change,
+# many were out of stock, and some are imports with shipping/customs on top.  Replace with real
+# local quotes (tag MEASURED) before using them in the feasibility study.
+# Quantities are per 4-slot shelf.  Plates, brackets, wiring, enclosure and the device that runs
+# product recognition (phone, PC or server) are NOT included.
+components:
+  load_cell_kit:
+    what: "5 kg bar load cell + HX711 module"
+    indicative: "GBP 4.36 (Joy-iT kit, Rapid); EUR 5.36 (Buerklin); USD 12.49-20.95 (Walmart, Fruugo). No Philippine listing found."
+    sources:
+      - https://www.rapidonline.com/joy-it-load-cell-5-kg-00-0858
+      - https://www.buerklin.com/en/p/joy-it/single-board-computer/sen-hx711-05r2/31G0028/
+      - https://www.walmart.com/ip/8157615391
+      - https://www.fruugo.us/weight-sensor-module-hx711-5kg-load-cell-arduino-compatible-33v5v-for-electronic-scale-projects/p-421352410
+  hx711_module:
+    what: "HX711 module alone"
+    indicative: "PHP 837 for 3 (HiLetgo, Ubuy PH, imported)"
+    sources:
+      - https://www.ubuy.com.ph/product/13MUCU7O-hiletgo-3pcs-hx711-weighing-sensor-dual-channel-24-bit-precision-a-d-module-pressure-sensor
+  esp32_cam:
+    what: "ESP32-CAM board with OV2640 camera"
+    indicative: "PHP 327-750 at Philippine shops (often sold out); PHP 630 single (Ubuy PH)"
+    sources:
+      - https://circuit.rocks/products/product-2659
+      - https://www.makerlab-electronics.com/products/esp32-cam-wifi-bluetooth-module-with-ov2640-camera
+      - https://www.ubuy.com.ph/product/46NDVSUWU-aokin-esp32-cam-camera-module-esp32-development-board-wifi-and-bluetooth-with-ov2640-2mp-camera-for-arduino-1-pcs
+  esp32_s3_cam:
+    what: "ESP32-S3 camera board (more memory for on-board recognition)"
+    indicative: "PHP 964 (Lazada PH, discounted); USD 12-20 (eBay, Waveshare)"
+    sources:
+      - https://www.lazada.com.ph/products/-i5312658265-s31684813069.html
+      - https://www.waveshare.com/product/esp32-related/cameras/esp32-s3-cam-ov5640.htm
+configurations:
+  weight_only:   {load_cell_kit: 4, esp32_devkit: 1}
+  camera_only:   {esp32_s3_cam: 1, recognition_device: "shared, not priced"}
+  weight_camera: {load_cell_kit: 4, esp32_devkit: 1, esp32_s3_cam: 1, recognition_device: "shared, not priced"}

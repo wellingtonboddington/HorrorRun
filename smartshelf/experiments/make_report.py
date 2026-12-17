@@ -214,7 +214,66 @@ def main():
           "not include: the ±0.05 % reference-mass tolerance in K̂, creep and off-centre loading. Their size depends on assumed "
           "values. Event counting (differences) is not limited by n; absolute counting is.\n")
 
-    w("## 8. Parameters and their sources\n")
+    cs = J("mc", "camera_study.json")
+    if cs:
+        import yaml
+        from experiments.camera_study import ALL_VISIBLE
+        nom = cs["by_setting"][0]
+        systems = [("Weight only (frozen core)", cs["W"]), ("Camera only, half the boxes in view", nom["C"]),
+                   ("Camera only, every box in view", cs["by_setting"][ALL_VISIBLE]["C"]), ("Weight + camera (fused)", nom["F"])]
+        w("## 8. Camera, weight, or both (added study)\n")
+        w("Added at the project owner's request: the spec had the camera stubbed. **No camera has been measured for this kit, so "
+          "every camera number is an ASSUMPTION** (config/params.yaml, `camera:`), and the two that matter most are swept. "
+          "One camera watches a 4-slot shelf. Per hand visit it reports which boxes it saw move, in or out, and which product; "
+          "it misses boxes hidden in the hand (more often in multi-box grabs), misnames products, gets the direction wrong, "
+          "invents phantom boxes, and loses whole visits to glare. Shelf snapshots can count only the boxes in view.\n")
+        w("**Fusion** (core/camfusion.py) sums the weight changes during a camera visit and picks the most likely explanation: "
+          "k boxes of this slot's product, plus or minus boxes of another product, scored by the weight likelihood times the "
+          "camera likelihood times a prior. A staff \"Restock\" press lowers the prior on other products. When weight and "
+          "camera agree it decides as soon as both have reported; otherwise it waits until the hand has left. Its rules were "
+          "fixed on tuning seeds 30,000-30,099; the bugs found and fixed there are listed in PROGRESS.md.\n")
+        w(f"Test: {cs['n_days']:,} simulated 4-slot days (seeds {cs['seeds'][0]:,}-{cs['seeds'][1]:,}), the same days for every system.\n")
+        w("| System | Single-box events right | Quantity shown correctly | Count right at end of day | Wrong-product boxes caught | False alerts / slot-day | p95 delay |")
+        w("|---|---|---|---|---|---|---|")
+        for name, a in systems:
+            w(f"| {name} | {pct(a['single_k_correct'])} | {pct(a['time_correct'])} | {pct(a['end_of_day_correct'])} | "
+              f"{pct(a['misplace'])} | {num(a['false_alerts_total'])} | {a['delay_p95_single'][0]:.2f} s |")
+        w("\n![camera](figures/camera_compare.png)\n")
+        w("**Camera quality sweep** (quantity shown correctly; same days):\n\n![sweep](figures/camera_sweep.png)\n")
+        w("### Situations weight alone cannot handle\n")
+        w("| Situation | Weight only | Camera only | Weight + camera |")
+        w("|---|---|---|---|")
+        for k, v in cs["blind_spots"].items():
+            w(f"| {k} | {v['W']*100:.0f}% | {v['C']*100:.0f}% | {v['F']*100:.0f}% |")
+        n_bs = next(iter(cs["blind_spots"].values()))["n"]
+        w(f"\n{n_bs} runs per row (seeds from 1,300,000). \"Handled\" = the wrong box is flagged and the box count stays right; "
+          "for the hand rows, the count stays right with no false alert.\n\n![blind](figures/blind_spots.png)\n")
+        w("## 9. Expiry dates (added study)\n")
+        w("Every simulated box carries a lot and expiry date. Each day starts with two lots; restocks bring a new lot, which "
+          "sometimes expires earlier than stock already on the shelf. Customers take the oldest box 70% of the time (all "
+          "ASSUMPTION, `dates:`). The kit keeps a date ledger per slot:\n")
+        w("* **removal:** the dates the camera read, else the oldest dates in the ledger;\n"
+          "* **restock** (staff press \"Restock\"): the date staff key in (90% of the time), else \"unknown\";\n"
+          "* **return:** a date the camera read, or one staff checked (50% of returns), else the date of the box last taken out.\n")
+        w("| Method | Boxes with the right date | Earliest expiry shown correctly |")
+        w("|---|---|---|")
+        for k, v in cs["dates"].items():
+            w(f"| {k} | {pct(v['overlap'])} | {pct(v['earliest'])} |")
+        w("\nHourly checks over all slot-days. Weight alone cannot tell which box was taken or returned, so it assumes the "
+          "oldest went out and the last one taken came back. Keying in dates at restock matters most; checking returns adds "
+          "little, because returns are rare in the assumed traffic.\n\n![dates](figures/dates.png)\n")
+        costs = yaml.safe_load(open(os.path.join(os.path.dirname(RES), "config", "costs.yaml"), encoding="utf-8"))
+        w("### Indicative component prices (not quotes)\n")
+        w("Found by web search on 2026-12-17; many listings were out of stock or imported. Replace with local quotes.\n")
+        w("| Part | Indicative price | Sources |")
+        w("|---|---|---|")
+        for k, c in costs["components"].items():
+            w(f"| {c['what']} | {c['indicative']} | " + ", ".join(f"[{i+1}]({u})" for i, u in enumerate(c["sources"])) + " |")
+        w("\nPer 4-slot shelf: weight only = 4 load-cell kits + 1 ESP32; camera only = 1 camera board + a shared device that "
+          "runs product recognition (not priced); both = the two together. The camera adds roughly one ESP32-S3 camera board "
+          "per shelf, plus the recognition device.\n")
+
+    w("## 10. Parameters and their sources\n")
     w("| Parameter | Value | Unit | Tag | Source | Note |")
     w("|---|---|---|---|---|---|")
     for k, pr in tab.items():
@@ -230,7 +289,9 @@ def main():
     w(f"\nTag count: {', '.join(f'{k} {v}' for k, v in sorted(counts.items()))}. "
       "Every ASSUMPTION must be replaced by a MEASURED value before the results are used as evidence (spec 11).\n")
 
-    w("## 9. Limitations\n")
+    w("## 11. Limitations\n")
+    w("* **Camera results rest entirely on assumed camera accuracy.** No camera was tested. The sweep shows how the "
+      "conclusions move with it; a bench test of real product recognition on the target boxes is needed.")
     w("* **Hand behaviour drives the results.** Most remaining errors are a hand resting still on the plate for more than "
       "about 2 s while items move. The hand model (contact probability 50 %, 10-150 g, 3-10 % unsteadiness) is an assumption. "
       "Real video of staff and customers at the shelf would settle it.")

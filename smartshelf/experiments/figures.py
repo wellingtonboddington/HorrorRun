@@ -306,6 +306,127 @@ def fig_abs_heat_only():
     save(fig, "abs_heat.png")
 
 
+# ---------------------------------------------------------------- camera study
+
+S4 = "#f2a600"
+SYS = [("Weight only", S1), ("Camera only, half the boxes in view", S2), ("Camera only, every box in view", S4),
+       ("Weight + camera", S3)]
+
+
+def _cam_systems(cs):
+    from experiments.camera_study import ALL_VISIBLE
+    nom = cs["by_setting"][0]
+    return [cs["W"], nom["C"], cs["by_setting"][ALL_VISIBLE]["C"], nom["F"]]
+
+
+def fig_camera_compare():
+    cs = load("camera_study.json")
+    if not cs:
+        return
+    aggs = _cam_systems(cs)
+    panels = [("Quantity shown correctly", "time_correct", 100, "% of the time"),
+              ("Count right at end of day", "end_of_day_correct", 100, "% of slot-days"),
+              ("Wrong-product boxes caught", "misplace", 100, "% of misplacements"),
+              ("False alerts", "false_alerts_total", 1, "per slot per day")]
+    fig, axs = plt.subplots(1, 4, figsize=(15, 3.8))
+    for ax, (title, key, sc, unit) in zip(axs, panels):
+        for i, ((name, col), a) in enumerate(zip(SYS, aggs)):
+            v = a[key]
+            ax.barh([i], [v[0] * sc], color=col, height=0.62)
+            ax.errorbar([v[0] * sc], [i], xerr=[[(v[0] - v[1]) * sc], [(v[2] - v[0]) * sc]], color=INK, capsize=3, lw=1)
+            ax.text(v[2] * sc, i, f"  {v[0]*sc:.1f}" if sc == 100 else f"  {v[0]:.2f}", va="center", fontsize="small", color=INK)
+        ax.set_yticks(range(4), [n for n, _ in SYS] if ax is axs[0] else [""] * 4)
+        ax.invert_yaxis()
+        ax.set_title(title, loc="left")
+        ax.set_xlabel(unit, fontsize="small")
+        ax.grid(axis="y", visible=False)
+        if sc == 100:
+            ax.set_xlim(0, 112)
+    fig.suptitle(f"Same {cs['n_days']:,} simulated 4-slot days, three ways of counting "
+                 f"(seeds {cs['seeds'][0]:,}-{cs['seeds'][1]:,}, 95% CIs)",
+                 x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout()
+    save(fig, "camera_compare.png")
+
+
+def fig_camera_sweep():
+    cs = load("camera_study.json")
+    if not cs:
+        return
+    from experiments.camera_study import PID, SEEN
+    fig, axs = plt.subplots(1, 2, figsize=(12, 4.2))
+    from matplotlib.colors import LinearSegmentedColormap
+    cmap = LinearSegmentedColormap.from_list("seq", SEQ)
+    for ax, sys_, title in ((axs[0], "C", "Camera only (half the boxes in view)"), (axs[1], "F", "Weight + camera")):
+        M = np.full((len(SEEN), len(PID)), np.nan)
+        for r in cs["by_setting"][1:1 + len(SEEN) * len(PID)]:
+            st = r["setting"]
+            M[SEEN.index(st["p_item_seen"]), PID.index(st["p_id"])] = r[sys_]["time_correct"][0] * 100
+        lo = 0 if sys_ == "C" else 95
+        im = ax.imshow(M, cmap=cmap, vmin=lo, vmax=100, aspect="auto", origin="lower")
+        for i in range(len(SEEN)):
+            for j in range(len(PID)):
+                ax.text(j, i, f"{M[i, j]:.1f}%", ha="center", va="center",
+                        color="white" if M[i, j] > lo + 0.6 * (100 - lo) else INK)
+        ax.set_xticks(range(len(PID)), [f"{x:.0%}" for x in PID])
+        ax.set_yticks(range(len(SEEN)), [f"{x:.0%}" for x in SEEN])
+        ax.set_xlabel("Camera names the product right")
+        ax.set_ylabel("Box visible as it moves")
+        ax.grid(False)
+        ax.set_title(title + ": quantity shown correctly", loc="left", fontsize="medium")
+        fig.colorbar(im, ax=ax, pad=0.02)
+    fig.tight_layout()
+    save(fig, "camera_sweep.png")
+
+
+def fig_blind_spots():
+    cs = load("camera_study.json")
+    if not cs:
+        return
+    bs = cs["blind_spots"]
+    names = list(bs)
+    fig, ax = plt.subplots(figsize=(11, 4.6))
+    w = 0.26
+    for j, (key, lab, col) in enumerate((("W", "Weight only", S1), ("C", "Camera only", S2), ("F", "Weight + camera", S3))):
+        y = np.arange(len(names)) + (j - 1) * w
+        vals = [bs[n][key] * 100 for n in names]
+        ax.barh(y, vals, height=w * 0.9, color=col, label=lab)
+        for yy, v in zip(y, vals):
+            ax.text(v + 1, yy, f"{v:.0f}%", va="center", fontsize="x-small", color=INK)
+    ax.set_yticks(range(len(names)), names)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 112)
+    ax.set_xlabel(f"handled correctly (% of {bs[names[0]]['n']} runs each)")
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.01), ncol=3, fontsize="small")
+    ax.grid(axis="y", visible=False)
+    save(fig, "blind_spots.png")
+
+
+def fig_dates():
+    cs = load("camera_study.json")
+    if not cs:
+        return
+    d = cs["dates"]
+    names = list(d)
+    fig, axs = plt.subplots(1, 2, figsize=(13, 3.9))
+    for ax, key, title in ((axs[0], "overlap", "Boxes with the right expiry date"),
+                           (axs[1], "earliest", "Earliest expiry shown right")):
+        for i, n in enumerate(names):
+            v = d[n][key]
+            col = S3 if "camera" in n else S1
+            ax.barh([i], [v[0] * 100], color=col, height=0.6)
+            ax.errorbar([v[0] * 100], [i], xerr=[[(v[0] - v[1]) * 100], [(v[2] - v[0]) * 100]], color=INK, capsize=3, lw=1)
+            ax.text(v[2] * 100 + 1, i, f"{v[0]*100:.1f}%", va="center", fontsize="small", color=INK)
+        ax.set_yticks(range(len(names)), names if ax is axs[0] else [""] * len(names))
+        ax.invert_yaxis()
+        ax.set_xlim(0, 110)
+        ax.set_title(title, loc="left", fontsize="medium")
+        ax.set_xlabel("% of hourly checks", fontsize="small")
+        ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    save(fig, "dates.png")
+
+
 def deck():
     """Larger-type versions of three figures for the slide deck (results/figures/deck_*.png)."""
     PREFIX[0] = "deck_"
@@ -314,6 +435,9 @@ def deck():
         fig_targets()
         fig_tradeoff()
         fig_abs_heat_only()
+        fig_camera_compare()
+        fig_blind_spots()
+        fig_dates()
     PREFIX[0] = ""
 
 
@@ -325,6 +449,10 @@ def main():
     fig_heatmap()
     fig_abs()
     fig_delay()
+    fig_camera_compare()
+    fig_camera_sweep()
+    fig_blind_spots()
+    fig_dates()
 
 
 if __name__ == "__main__":

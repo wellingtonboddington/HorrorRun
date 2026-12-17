@@ -19,6 +19,8 @@ class Item:
     product: str
     base_g: float          # intrinsic weight, drawn once, kept for life
     placed_g: float = 0.0  # weight as loaded on the plate this time (off-centre factor applied)
+    expiry: int | None = None   # expiry date, days from today (dates study only)
+    lot: int | None = None
 
 
 @dataclass
@@ -32,6 +34,48 @@ class TruthEvent:
     count_after: int
     foreign_product: str | None = None
     n_items: int = 0
+    moved: list = field(default_factory=list)   # [(product, +1 in / -1 out, expiry, lot)] in time order
+    t_hand_end: float = 0.0                      # when the hand left the slot (camera timing)
+    t_items_end: float = 0.0                     # when the last box finished moving
+    hand: bool = True                            # a hand was at the slot (False for a shelf bump)
+
+
+class DateModel:
+    """Expiry dates and lots (dates study).  Own random stream, so it never shifts the weight sim."""
+
+    def __init__(self, p: dict, rng):
+        self.p, self.rng = p, rng
+        self.next_lot = 1
+
+    def _lot(self):
+        self.next_lot += 1
+        return self.next_lot - 1
+
+    def initial(self, items):
+        P, rng = self.p, self.rng
+        e1 = int(rng.uniform(P["dates.first_expiry_min_d"], P["dates.first_expiry_max_d"]))
+        e2 = e1 + int(rng.uniform(P["dates.lot_gap_min_d"], P["dates.lot_gap_max_d"]))
+        l1, l2 = self._lot(), self._lot()
+        share = rng.uniform(0.3, 0.7)
+        for i, it in enumerate(items):
+            it.expiry, it.lot = (e1, l1) if i < share * len(items) else (e2, l2)
+
+    def new_lot(self, items):
+        P, rng = self.p, self.rng
+        latest = max((it.expiry for it in items), default=int(P["dates.first_expiry_max_d"]))
+        if rng.random() < P["dates.p_older_delivery"]:
+            e = max(7, latest - int(rng.uniform(1, P["dates.lot_gap_max_d"])))
+        else:
+            e = latest + int(rng.uniform(0, P["dates.lot_gap_max_d"]))
+        return e, self._lot()
+
+    def pick(self, items, idx_random):
+        if self.rng.random() < self.p["dates.p_fefo"]:
+            return min(range(len(items)), key=lambda i: items[i].expiry)
+        return idx_random
+
+    def chance(self, key):
+        return self.rng.random() < self.p[key]
 
 
 class SlotSim:
@@ -52,6 +96,9 @@ class SlotSim:
         self.truth: list[TruthEvent] = []
         self.count_steps: list[tuple[float, int]] = []    # (time, count after)
         self.busy_until = -1.0
+        self.dates = None                                 # DateModel when the dates study is on
+        self.ui_inputs: list[tuple] = []                  # (t, kind, value): what staff type in
+        self.date_steps: list[tuple] = []                 # (t, sorted expiries of own items on the plate)
 
     # ------------------------------------------------------------ items
     @property
@@ -71,6 +118,12 @@ class SlotSim:
             self.tl.set_initial_load(self._place(it))
             self.items.append(it)
         self.count_steps.append((0.0, self.count))
+        if self.dates is not None:
+            self.dates.initial(self.items)
+            self._log_dates(0.0)
+
+    def _log_dates(self, t):
+        self.date_steps.append((t, tuple(sorted(it.expiry for it in self.items))))
 
     # ------------------------------------------------------------ interactions
     def interaction(self, t0, kind, remove_own=0, remove_items=(), add_items=(), dwell=None,
@@ -87,8 +140,11 @@ class SlotSim:
         t_settle = t0 + D if contact else t0     # item settling = last physical change on the plate
         changes = []
         removed = []
+        moved = []
         for _ in range(remove_own):
             idx = int(rng.integers(len(self.items)))
+            if self.dates is not None:            # customers usually take the oldest box (FEFO)
+                idx = self.dates.pick(self.items, idx)
             removed.append(self.items.pop(idx))
         removed += list(remove_items)
         for it in remove_items:
@@ -102,6 +158,7 @@ class SlotSim:
             r = rng.uniform(P["traffic.lift_ramp_min_s"], P["traffic.lift_ramp_max_s"])
             tl.add_step(tc, r, -it.placed_g)
             changes.append((tc + r / 2, -1 if it.product == self.product["id"] else 0, -it.placed_g))
+            moved.append((tc, it.product, -1, it.expiry, it.lot))
             t_settle = max(t_settle, tc + r)
         for it in add_items:
             tc = t0 + (frac if simultaneous else rng.uniform(0.1, 0.9)) * D
@@ -116,7 +173,9 @@ class SlotSim:
             own = it.product == self.product["id"]
             (self.items if own else self.foreign).append(it)
             changes.append((tc + r / 2, 1 if own else 0, w))
+            moved.append((tc, it.product, 1, it.expiry, it.lot))
         changes.sort()
+        moved.sort(key=lambda m: m[0])
         cnt = self.count - sum(c[1] for c in changes)
         for tch, dk, _ in changes:
             if dk:
@@ -129,8 +188,11 @@ class SlotSim:
             if it.product != self.product["id"]:
                 fp = it.product
         ev = TruthEvent(kind, t0, t_settle, changes[0][0] if changes else t0, k, mass, self.count, fp,
-                        len(changes))
+                        len(changes), moved=[m[1:] for m in moved], t_hand_end=max(t0 + D, t_settle),
+                        t_items_end=max([m[0] for m in moved] + [t0]))
         self.last_removed = removed
+        if self.dates is not None:
+            self._log_dates(max(t0 + D, t_settle))
         self.truth.append(ev)
         self.busy_until = max(self.busy_until, t_settle)
         return ev
@@ -141,7 +203,7 @@ class SlotSim:
         dur = dur if dur is not None else rng.uniform(P["disturbances.press_min_s"], P["disturbances.press_max_s"])
         cv = cv if cv is not None else rng.uniform(P["traffic.hand_cv_min"], P["traffic.hand_cv_max"])
         self.tl.add_wave(t0, dur, hand_force(rng, A, cv, dur, edge=rng.uniform(0.1, 0.4), floor_sd=1.0))
-        ev = TruthEvent("press", t0, t0 + dur, t0, 0, 0.0, self.count)
+        ev = TruthEvent("press", t0, t0 + dur, t0, 0, 0.0, self.count, t_hand_end=t0 + dur)
         self.truth.append(ev)
         self.busy_until = max(self.busy_until, t0 + dur)
         return ev
@@ -152,7 +214,7 @@ class SlotSim:
         tau = tau if tau is not None else rng.uniform(P["disturbances.bump_decay_min_s"], P["disturbances.bump_decay_max_s"])
         f = f if f is not None else rng.uniform(P["disturbances.bump_freq_min_hz"], P["disturbances.bump_freq_max_hz"])
         self.tl.add_wave(t0, 6 * tau, damped_sine(A, tau, f))
-        ev = TruthEvent("bump", t0, t0 + 3 * tau, t0, 0, 0.0, self.count)
+        ev = TruthEvent("bump", t0, t0 + 3 * tau, t0, 0, 0.0, self.count, t_hand_end=t0, hand=False)
         self.truth.append(ev)
         return ev
 
@@ -178,12 +240,15 @@ class TrafficEngine:
     """
 
     def __init__(self, p: dict, products: list[dict], rng, stock: int, misplace: bool = False,
-                 duration_s: float | None = None, auto: bool = True):
+                 duration_s: float | None = None, auto: bool = True, date_seed: int | None = None):
         self.p, self.rng = p, rng
         self.day = float(duration_s if duration_s is not None else float(p["environment.day_length_h"]) * 3600)
         self.slots = [SlotSim(i + 1, prod, p, rng, self.day) for i, prod in enumerate(products)]
         reorder = int(math.floor(stock * float(p["items.reorder_frac"])))
         for s in self.slots:
+            if date_seed is not None:
+                s.dates = DateModel(p, np.random.default_rng([date_seed, s.id]))
+            s.lot_open = None
             s.load_initial_stock(stock)
             s.reorder = reorder
             s.target = stock
@@ -251,18 +316,29 @@ class TrafficEngine:
                     continue
                 it = s.held.pop(int(rng.integers(len(s.held))))
                 s.interaction(t, "return", add_items=[it])
+                if s.dates is not None and s.dates.chance("dates.p_verify_return"):
+                    s.ui_inputs.append((t, "return_date", it.expiry))
             elif kind == "press":
                 s.press(t)
             elif kind == "restock":
                 b = min(int(rng.integers(1, int(p["traffic.restock_batch_max"]) + 1)), s.target - s.count)
                 if b > 0:
                     items = [s.draw_item(s.product) for _ in range(b)]
+                    if s.dates is not None:
+                        if s.lot_open is None:
+                            s.lot_open = s.dates.new_lot(s.items)
+                        for it in items:
+                            it.expiry, it.lot = s.lot_open
+                        s.ui_inputs.append((t, "restock", b))           # staff press "Restock" first
+                        if s.dates.chance("dates.p_entry_restock"):
+                            s.ui_inputs.append((t, "restock_date", s.lot_open[0]))
                     ev = s.interaction(t, "restock", add_items=items)
                     if s.count < s.target:
                         self.push(ev.t_settle + rng.uniform(p["traffic.restock_gap_min_s"],
                                                             p["traffic.restock_gap_max_s"]), si, "restock")
                         continue
                 s.restock_pending = False
+                s.lot_open = None
                 continue
             elif kind == "misplace_out":
                 if s.count == 0:
@@ -290,9 +366,10 @@ class TrafficEngine:
         return touched
 
 
-def simulate_day(p: dict, products: list[dict], rng, stock: int, misplace: bool = False):
+def simulate_day(p: dict, products: list[dict], rng, stock: int, misplace: bool = False,
+                 date_seed: int | None = None):
     """One 12 h operating day for len(products) slots.  Returns list[SlotSim]."""
-    eng = TrafficEngine(p, products, rng, stock, misplace)
+    eng = TrafficEngine(p, products, rng, stock, misplace, date_seed=date_seed)
     eng.advance_until(float("inf"))
     return eng.slots
 

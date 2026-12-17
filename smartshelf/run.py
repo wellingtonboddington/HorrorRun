@@ -6,6 +6,7 @@
     python run.py quick         100-run Monte Carlo + figures + report (~5 min)
     python run.py reproduce     everything: tests, scenarios, 1,000-run Monte Carlo, figures, report, viewer
     python run.py report        rebuild results/REPORT.md from the stored results
+    python run.py camera        camera vs weight vs both + expiry dates, 100 days (add --full for 1,000)
 """
 import os
 import subprocess
@@ -47,6 +48,12 @@ def main():
         print("Opened", p)
     elif cmd == "test":
         run("-m", "pytest", "-q")
+    elif cmd == "camera":
+        if not has_compiler():
+            sys.exit(1)
+        run("-m", "experiments.camera_study", *([] if "--full" in sys.argv else ["--quick"]))
+        run("-m", "experiments.figures")
+        run("-m", "experiments.make_report")
     elif cmd == "report":
         run("-m", "experiments.figures")
         run("-m", "experiments.make_report")

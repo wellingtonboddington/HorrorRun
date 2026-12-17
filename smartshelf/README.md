@@ -33,6 +33,21 @@ Use **Play**, the speed buttons, the time slider, and **"Next time the kit was w
   `node presentation/record_clip.js <absolute path to viewer/sim_viewer.html>`, needs Playwright and ffmpeg).
 * The full written results, with every table and chart: [`results/REPORT.md`](results/REPORT.md).
 
+## Camera, weight, or both; and expiry dates
+
+Added after the main study: a simulated camera (every accuracy number assumed and swept), compared with weight alone and
+with weight + camera fused, on the same 1,000 simulated 4-slot days; plus an expiry-date ledger where staff key in the
+date at restock. Results: `results/REPORT.md` sections 8-9. Short version, under the assumed camera quality:
+
+* **Weight + camera** keeps weight's accuracy and delay, and catches 99.9 % of wrong-product boxes (weight alone 91 %),
+  including look-alikes and whole multiples that weight cannot see.
+* **Camera alone** is much worse at counting (it cannot count boxes it cannot see, and loses boxes hidden in a hand).
+* **Dates:** keying in the expiry date at restock is what matters (51 % -> 93 % of boxes with the right date); a camera
+  reading printed dates adds about 1.4 points.
+* Indicative part prices (not quotes) with links: `config/costs.yaml`.
+
+Rerun: `python run.py camera` (100 days) or `python run.py camera --full` (1,000 days, about 20 minutes on 4 cores).
+
 ## Run it on your computer
 
 You need **Python 3.10 or newer** (python.org; on Windows tick "Add python.exe to PATH" when installing).

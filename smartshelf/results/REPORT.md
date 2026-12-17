@@ -235,7 +235,77 @@ Static loads of n items, fresh simulated calibration each time (p = 25), 400 rep
 
 Where the simulated SD is above the prediction at small γ, the extra error comes from sources Steiner-MacKay does not include: the ±0.05 % reference-mass tolerance in K̂, creep and off-centre loading. Their size depends on assumed values. Event counting (differences) is not limited by n; absolute counting is.
 
-## 8. Parameters and their sources
+## 8. Camera, weight, or both (added study)
+
+Added at the project owner's request: the spec had the camera stubbed. **No camera has been measured for this kit, so every camera number is an ASSUMPTION** (config/params.yaml, `camera:`), and the two that matter most are swept. One camera watches a 4-slot shelf. Per hand visit it reports which boxes it saw move, in or out, and which product; it misses boxes hidden in the hand (more often in multi-box grabs), misnames products, gets the direction wrong, invents phantom boxes, and loses whole visits to glare. Shelf snapshots can count only the boxes in view.
+
+**Fusion** (core/camfusion.py) sums the weight changes during a camera visit and picks the most likely explanation: k boxes of this slot's product, plus or minus boxes of another product, scored by the weight likelihood times the camera likelihood times a prior. A staff "Restock" press lowers the prior on other products. When weight and camera agree it decides as soon as both have reported; otherwise it waits until the hand has left. Its rules were fixed on tuning seeds 30,000-30,099; the bugs found and fixed there are listed in PROGRESS.md.
+
+Test: 1,000 simulated 4-slot days (seeds 1,200,000-1,200,999), the same days for every system.
+
+| System | Single-box events right | Quantity shown correctly | Count right at end of day | Wrong-product boxes caught | False alerts / slot-day | p95 delay |
+|---|---|---|---|---|---|---|
+| Weight only (frozen core) | 98.36% [98.26, 98.45] | 98.53% [98.27, 98.79] | 97.95% [97.46, 98.35] | 91.32% [89.34, 92.96] | 0.124 [0.114, 0.136] | 2.93 s |
+| Camera only, half the boxes in view | 78.76% [78.46, 79.07] | 32.07% [31.55, 32.64] | 22.55% [21.28, 23.87] | 81.56% [78.95, 83.92] | 1.352 [1.316, 1.389] | 2.98 s |
+| Camera only, every box in view | 78.83% [78.53, 79.14] | 93.69% [93.63, 93.76] | 94.10% [93.33, 94.79] | 84.89% [82.45, 87.04] | 0.966 [0.936, 0.997] | 2.98 s |
+| Weight + camera (fused) | 98.86% [98.77, 98.93] | 98.89% [98.67, 99.09] | 98.47% [98.05, 98.81] | 99.89% [99.40, 99.98] | 0.130 [0.119, 0.141] | 2.94 s |
+
+![camera](figures/camera_compare.png)
+
+**Camera quality sweep** (quantity shown correctly; same days):
+
+![sweep](figures/camera_sweep.png)
+
+### Situations weight alone cannot handle
+
+| Situation | Weight only | Camera only | Weight + camera |
+|---|---|---|---|
+| look-alike 30.3 g box in the 30 g slot | 0% | 80% | 76% |
+| 60 g box in the 30 g slot | 2% | 84% | 84% |
+| 180 g box in the 30 g slot | 18% | 80% | 94% |
+| 30 g box swapped for a 30.3 g look-alike | 0% | 68% | 64% |
+| hand rests 4 s while a box is taken | 100% | 80% | 100% |
+| hand presses 400 g for 5 s | 100% | 97% | 100% |
+
+200 runs per row (seeds from 1,300,000). "Handled" = the wrong box is flagged and the box count stays right; for the hand rows, the count stays right with no false alert.
+
+![blind](figures/blind_spots.png)
+
+## 9. Expiry dates (added study)
+
+Every simulated box carries a lot and expiry date. Each day starts with two lots; restocks bring a new lot, which sometimes expires earlier than stock already on the shelf. Customers take the oldest box 70% of the time (all ASSUMPTION, `dates:`). The kit keeps a date ledger per slot:
+
+* **removal:** the dates the camera read, else the oldest dates in the ledger;
+* **restock** (staff press "Restock"): the date staff key in (90% of the time), else "unknown";
+* **return:** a date the camera read, or one staff checked (50% of returns), else the date of the box last taken out.
+
+| Method | Boxes with the right date | Earliest expiry shown correctly |
+|---|---|---|
+| weight, no date entry | 50.73% [50.30, 51.13] | 44.48% [44.02, 44.94] |
+| weight + dates keyed at restock | 93.31% [93.20, 93.41] | 79.69% [79.31, 80.06] |
+| … + staff check returns | 93.33% [93.23, 93.44] | 80.39% [80.02, 80.76] |
+| weight + camera reads dates | 94.72% [94.62, 94.81] | 84.04% [83.70, 84.38] |
+| weight + camera + staff check returns | 94.75% [94.66, 94.84] | 84.46% [84.12, 84.80] |
+| camera only, reads dates | 84.50% [84.31, 84.69] | 80.34% [79.96, 80.71] |
+
+Hourly checks over all slot-days. Weight alone cannot tell which box was taken or returned, so it assumes the oldest went out and the last one taken came back. Keying in dates at restock matters most; checking returns adds little, because returns are rare in the assumed traffic.
+
+![dates](figures/dates.png)
+
+### Indicative component prices (not quotes)
+
+Found by web search on 2026-12-17; many listings were out of stock or imported. Replace with local quotes.
+
+| Part | Indicative price | Sources |
+|---|---|---|
+| 5 kg bar load cell + HX711 module | GBP 4.36 (Joy-iT kit, Rapid); EUR 5.36 (Buerklin); USD 12.49-20.95 (Walmart, Fruugo). No Philippine listing found. | [1](https://www.rapidonline.com/joy-it-load-cell-5-kg-00-0858), [2](https://www.buerklin.com/en/p/joy-it/single-board-computer/sen-hx711-05r2/31G0028/), [3](https://www.walmart.com/ip/8157615391), [4](https://www.fruugo.us/weight-sensor-module-hx711-5kg-load-cell-arduino-compatible-33v5v-for-electronic-scale-projects/p-421352410) |
+| HX711 module alone | PHP 837 for 3 (HiLetgo, Ubuy PH, imported) | [1](https://www.ubuy.com.ph/product/13MUCU7O-hiletgo-3pcs-hx711-weighing-sensor-dual-channel-24-bit-precision-a-d-module-pressure-sensor) |
+| ESP32-CAM board with OV2640 camera | PHP 327-750 at Philippine shops (often sold out); PHP 630 single (Ubuy PH) | [1](https://circuit.rocks/products/product-2659), [2](https://www.makerlab-electronics.com/products/esp32-cam-wifi-bluetooth-module-with-ov2640-camera), [3](https://www.ubuy.com.ph/product/46NDVSUWU-aokin-esp32-cam-camera-module-esp32-development-board-wifi-and-bluetooth-with-ov2640-2mp-camera-for-arduino-1-pcs) |
+| ESP32-S3 camera board (more memory for on-board recognition) | PHP 964 (Lazada PH, discounted); USD 12-20 (eBay, Waveshare) | [1](https://www.lazada.com.ph/products/-i5312658265-s31684813069.html), [2](https://www.waveshare.com/product/esp32-related/cameras/esp32-s3-cam-ov5640.htm) |
+
+Per 4-slot shelf: weight only = 4 load-cell kits + 1 ESP32; camera only = 1 camera board + a shared device that runs product recognition (not priced); both = the two together. The camera adds roughly one ESP32-S3 camera board per shelf, plus the recognition device.
+
+## 10. Parameters and their sources
 
 | Parameter | Value | Unit | Tag | Source | Note |
 |---|---|---|---|---|---|
@@ -319,6 +389,29 @@ Where the simulated SD is above the prediction at small γ, the extra error come
 | `disturbances.press_max_g` | 1500 | g | ASSUMPTION | - |  |
 | `disturbances.press_min_s` | 1 | s | ASSUMPTION | - |  |
 | `disturbances.press_max_s` | 5 | s | ASSUMPTION | - |  |
+| `camera.p_event` | 0.99 | - | ASSUMPTION | - | camera notices a hand at the slot |
+| `camera.p_item_seen` | 0.9 | - | ASSUMPTION | - | a moved box is visible (not hidden in the hand); swept 0.6-0.97 |
+| `camera.multi_factor` | 0.85 | - | ASSUMPTION | - | each extra box in the same grab multiplies p_item_seen by this |
+| `camera.p_id` | 0.95 | - | ASSUMPTION | - | a seen box is given the right product; swept 0.8-0.99 |
+| `camera.p_dir` | 0.98 | - | ASSUMPTION | - | in/out direction right |
+| `camera.p_phantom` | 0.03 | per hand visit | ASSUMPTION | - | a box reported moved that did not move |
+| `camera.p_dropout` | 0.02 | - | ASSUMPTION | - | glare, a body blocking the view: whole visit unseen |
+| `camera.latency_s` | 1.0 | s | ASSUMPTION | - | result available this long after the hand leaves |
+| `camera.p_date_read` | 0.5 | - | ASSUMPTION | - | expiry printed on a seen box is read correctly (small print) |
+| `camera.visible_capacity` | 10 | boxes | ASSUMPTION | - | boxes the camera can see in a slot; more are hidden behind/under |
+| `camera.p_box` | 0.97 | - | ASSUMPTION | - | a visible box is detected in a shelf snapshot |
+| `camera.snapshot_s` | 60 | s | ASSUMPTION | - | shelf snapshot interval when nothing is happening |
+| `dates.first_expiry_min_d` | 60 | days | ASSUMPTION | - | expiry of the oldest lot on the shelf at the start |
+| `dates.first_expiry_max_d` | 365 | days | ASSUMPTION | - |  |
+| `dates.lot_gap_min_d` | 30 | days | ASSUMPTION | - | gap between lot expiries |
+| `dates.lot_gap_max_d` | 180 | days | ASSUMPTION | - |  |
+| `dates.p_older_delivery` | 0.15 | - | ASSUMPTION | - | a delivery expires EARLIER than stock already on the shelf |
+| `dates.p_fefo` | 0.7 | - | ASSUMPTION | - | a customer takes the earliest-expiry box (else any box) |
+| `dates.p_entry_restock` | 0.9 | - | ASSUMPTION | - | staff key in the expiry date when restocking |
+| `dates.p_verify_return` | 0.5 | - | ASSUMPTION | - | staff check and key in the date of a returned box |
+| `fusion.assoc_slack_s` | 1.5 | s | ASSUMPTION | - | a weight event and a camera visit are linked if they overlap within this |
+| `fusion.p_misplace_prior` | 0.05 | - | ASSUMPTION | - | prior that a change involves another product |
+| `fusion.accept_posterior` | 0.9 | - | ASSUMPTION | - | below this the count is marked uncertain |
 | `core.frozen_on` | 2026-12-17 (tuning seeds 10000-10199; results/tuning.json) | - | ASSUMPTION | - | date the thresholds were frozen |
 | `core.warmup_s` | 120 | s | ASSUMPTION | - | idle empty-slot recording used to measure noise at setup |
 | `core.median_taps` | 3 | samples | ASSUMPTION | spec 6.3 | spike filter |
@@ -355,10 +448,11 @@ Where the simulated SD is above the prediction at small γ, the extra error come
 | ADC full scale | 16.8 | mV | 0.5*AVDD/128 |
 | Cell output at rated load | 4.30 | mV | S*E |
 
-Tag count: ASSUMPTION 92, DATASHEET 9, PAPER 1. Every ASSUMPTION must be replaced by a MEASURED value before the results are used as evidence (spec 11).
+Tag count: ASSUMPTION 115, DATASHEET 9, PAPER 1. Every ASSUMPTION must be replaced by a MEASURED value before the results are used as evidence (spec 11).
 
-## 9. Limitations
+## 11. Limitations
 
+* **Camera results rest entirely on assumed camera accuracy.** No camera was tested. The sweep shows how the conclusions move with it; a bench test of real product recognition on the target boxes is needed.
 * **Hand behaviour drives the results.** Most remaining errors are a hand resting still on the plate for more than about 2 s while items move. The hand model (contact probability 50 %, 10-150 g, 3-10 % unsteadiness) is an assumption. Real video of staff and customers at the shelf would settle it.
 * **Traffic, bumps, presses and misplacement rates are assumptions** until the survey (spec 12).
 * **Weight alone cannot see:** swaps of equal weight (scenario 8), near-identical products (7) and whole multiples (14, and D = 6 × A on this shelf). These are flagged at setup only.

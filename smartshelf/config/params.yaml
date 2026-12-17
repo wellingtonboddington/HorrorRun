@@ -103,6 +103,39 @@ disturbances:
   press_max_s:          {value: 5,    unit: s,    tag: ASSUMPTION, source: "-", note: ""}
 
 # ---------------------------------------------------------------------------
+# Camera study (added 2026-12-17 at the user's request; the spec had the camera stubbed).
+# A camera's per-event accuracy is NOT measured for this kit: every value is ASSUMPTION
+# and the key ones are swept.  One camera watches the 4 slots of a shelf.
+camera:
+  p_event:              {value: 0.99, unit: "-",  tag: ASSUMPTION, source: "-", note: "camera notices a hand at the slot"}
+  p_item_seen:          {value: 0.90, unit: "-",  tag: ASSUMPTION, source: "-", note: "a moved box is visible (not hidden in the hand); swept 0.6-0.97"}
+  multi_factor:         {value: 0.85, unit: "-",  tag: ASSUMPTION, source: "-", note: "each extra box in the same grab multiplies p_item_seen by this"}
+  p_id:                 {value: 0.95, unit: "-",  tag: ASSUMPTION, source: "-", note: "a seen box is given the right product; swept 0.8-0.99"}
+  p_dir:                {value: 0.98, unit: "-",  tag: ASSUMPTION, source: "-", note: "in/out direction right"}
+  p_phantom:            {value: 0.03, unit: "per hand visit", tag: ASSUMPTION, source: "-", note: "a box reported moved that did not move"}
+  p_dropout:            {value: 0.02, unit: "-",  tag: ASSUMPTION, source: "-", note: "glare, a body blocking the view: whole visit unseen"}
+  latency_s:            {value: 1.0,  unit: s,    tag: ASSUMPTION, source: "-", note: "result available this long after the hand leaves"}
+  p_date_read:          {value: 0.5,  unit: "-",  tag: ASSUMPTION, source: "-", note: "expiry printed on a seen box is read correctly (small print)"}
+  visible_capacity:     {value: 10,   unit: boxes, tag: ASSUMPTION, source: "-", note: "boxes the camera can see in a slot; more are hidden behind/under"}
+  p_box:                {value: 0.97, unit: "-",  tag: ASSUMPTION, source: "-", note: "a visible box is detected in a shelf snapshot"}
+  snapshot_s:           {value: 60,   unit: s,    tag: ASSUMPTION, source: "-", note: "shelf snapshot interval when nothing is happening"}
+
+dates:
+  first_expiry_min_d:   {value: 60,   unit: days, tag: ASSUMPTION, source: "-", note: "expiry of the oldest lot on the shelf at the start"}
+  first_expiry_max_d:   {value: 365,  unit: days, tag: ASSUMPTION, source: "-", note: ""}
+  lot_gap_min_d:        {value: 30,   unit: days, tag: ASSUMPTION, source: "-", note: "gap between lot expiries"}
+  lot_gap_max_d:        {value: 180,  unit: days, tag: ASSUMPTION, source: "-", note: ""}
+  p_older_delivery:     {value: 0.15, unit: "-",  tag: ASSUMPTION, source: "-", note: "a delivery expires EARLIER than stock already on the shelf"}
+  p_fefo:               {value: 0.7,  unit: "-",  tag: ASSUMPTION, source: "-", note: "a customer takes the earliest-expiry box (else any box)"}
+  p_entry_restock:      {value: 0.9,  unit: "-",  tag: ASSUMPTION, source: "-", note: "staff key in the expiry date when restocking"}
+  p_verify_return:      {value: 0.5,  unit: "-",  tag: ASSUMPTION, source: "-", note: "staff check and key in the date of a returned box"}
+
+fusion:
+  assoc_slack_s:        {value: 1.5,  unit: s,    tag: ASSUMPTION, source: "-", note: "a weight event and a camera visit are linked if they overlap within this"}
+  p_misplace_prior:     {value: 0.05, unit: "-",  tag: ASSUMPTION, source: "-", note: "prior that a change involves another product"}
+  accept_posterior:     {value: 0.9,  unit: "-",  tag: ASSUMPTION, source: "-", note: "below this the count is marked uncertain"}
+
+# ---------------------------------------------------------------------------
 # Core (detector / counter / alerts) settings.  Tuned on tuning seeds only
 # (0..99,999), then frozen.  See PROGRESS.md for the tuning log.
 core:
