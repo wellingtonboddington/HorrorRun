@@ -75,12 +75,32 @@ components:
     sources:
       - https://www.lazada.com.ph/products/-i5312658265-s31684813069.html
       - https://www.waveshare.com/product/esp32-related/cameras/esp32-s3-cam-ov5640.htm
+  night_vision_camera:
+    what: "ESP32-S3 camera with infrared lights and a 160-degree lens (DFRobot DFR1154); daytime colour unconfirmed"
+    indicative: "USD 18.90 (imported; no Philippine listing found)"
+    sources:
+      - https://www.dfrobot.com/product-2899.html?tracking=pyajAg
+      - https://wiki.dfrobot.com/dfr1154/
+  ir_cut_camera:
+    what: "OV5640 camera module with a switchable infrared filter (colour by day, infrared at night); needs a board and IR lights"
+    indicative: "about USD 40 (imported)"
+    sources:
+      - https://ozrobotics.com/shop/ir-cut-camera-module-hd-5mp-esp32/
+  backup_battery:
+    what: "Mini DC UPS / power bank that charges and powers at once (one per shelf; one for the Wi-Fi router)"
+    indicative: "PHP 909-1,095 (5 V, per shelf); PHP 1,095-2,675 (router, often 12 V)"
+    sources:
+      - https://www.lazada.com.ph/trending/Uninterrupted-Power-Supply-Best-Price/8672076
+      - https://ecommerce.datablitz.com.ph/products/ske-b300c-6600mah-30w-2-5a-mini-dc-portable-ups-power-bank
+      - https://winlanddepot.com/products/panther-by-winland-mini-dc-ups-36w-5v-9v-12v-poe-for-wifi-router-modem-biometrics-cctv-cameras
 configurations:
   weight_only:   {load_cell_kit_ph: 4, esp32_devkit: 1, power_adapter_5v: 1}
   camera_only:   {esp32_s3_cam: 1, power_adapter_5v: 1, led_strip: 1, recognition_device: shared}
   weight_camera: {load_cell_kit_ph: 4, esp32_devkit: 1, power_adapter_5v: 2, esp32_s3_cam: 1, led_strip: 1, recognition_device: shared}
 # Listed prices only (PHP, per 4-slot shelf; see docs/MATERIALS.md): weight only 1,820-4,570;
 # weight + camera 3,710-7,080; plus the shared recognition device 0-8,389 and, once, a reference mass 0-9,637.
+# Four shelves, brownout-ready (weight + night-vision camera + backup batteries, docs/MATERIALS.md section E):
+# PHP 16,800-31,000 at listed prices, USD items at PHP 57-64 per USD, before import shipping and customs.
 per_shelf_php_listed_only:
   weight_only: [1820, 4570]
   weight_camera: [3710, 7080]

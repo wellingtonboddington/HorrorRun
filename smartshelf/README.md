@@ -66,7 +66,8 @@ date at restock. Results: `results/REPORT.md` sections 5, 9 and 10. Short versio
   below the proposed 90 %.
 * **Materials list** for one 4-slot shelf, weight part and camera part, with indicative Philippine prices and links:
   [`docs/MATERIALS.md`](docs/MATERIALS.md). Listed prices only: about ₱1,800-4,600 per shelf for weight, ₱3,700-7,100
-  with the camera, plus a shared device for product recognition. Not quotes.
+  with the camera, plus a shared device for product recognition. A brownout-ready setup for four shelves (backup
+  batteries, night-vision cameras): about ₱16,800-31,000 (section E). Not quotes.
 
 Rerun: `python run.py camera` (100 days) or `python run.py camera --full` (1,000 days, about 20 minutes on 4 cores);
 `python run.py multiday` (40 shelves × 5 days) or `python run.py multiday --full` (200 shelves, about 7 minutes).

@@ -1,0 +1,23 @@
+<section id="brownout" class="withfoot">
+<p class="eyebrow">Closed at night, sometimes dark while open</p>
+<h2>Brownout‑ready: backup power first, then cameras that see in the dark</h2>
+<div class="row" style="margin-top:40px;gap:64px;align-items:flex-start">
+<div class="col" style="flex:1;gap:22px">
+<p class="small"><b>Closed at night:</b> nothing extra. The weight sensors count in the dark.</p>
+<p class="small"><b>Dark while open (a brownout):</b> without backup the boards, cameras and router go off. Counts are saved and re‑checked when power returns, but nobody sees them meanwhile. A small battery per shelf, and one for the router, keeps them live.</p>
+<p class="small"><b>Night vision = infrared.</b> In the dark the picture is black and white, so products are told by shape and print, and some printed dates fade. Test one camera in the pharmacy, by day and in the dark, before buying four.</p>
+</div>
+<table style="flex:1.05;font-size:22px">
+<tr><th style="text-align:left">Four shelves</th><th class="r">Indicative price</th></tr>
+<tr><td>Weight part, 4 shelves</td><td class="r" style="white-space:nowrap">₱7,280–18,280</td></tr>
+<tr><td>4 night‑vision cameras + power adapters</td><td class="r" style="white-space:nowrap">₱4,830–5,620</td></tr>
+<tr><td>4 backup batteries, one per shelf</td><td class="r" style="white-space:nowrap">₱3,636–4,380</td></tr>
+<tr><td>Backup battery for the Wi‑Fi router</td><td class="r" style="white-space:nowrap">₱1,095–2,675</td></tr>
+<tr style="font-weight:600"><td>Total</td><td class="r" style="white-space:nowrap">₱16,800–31,000</td></tr>
+<tr><td style="color:var(--body)">Product‑recognition device (shared)</td><td class="r" style="white-space:nowrap;color:var(--body)">₱0–8,389</td></tr>
+<tr><td style="color:var(--body)">Phone app: the dashboard on staff phones</td><td class="r" style="white-space:nowrap;color:var(--body)">₱0</td></tr>
+</table>
+</div>
+<p class="foot">Listed prices, not quotes. Cameras US$18.90 each, imported, at ₱57–64 per US$, before shipping and customs. Camera: DFRobot ESP32‑S3 AI camera, daytime colour unconfirmed. Details: docs/MATERIALS.md, section E.</p>
+<aside>Check each backup battery's output voltage against the device: the ESP32 boards need 5 V, many routers 12 V. Runtime is a rough estimate, not measured: one shelf's board and camera with infrared on draw very roughly 2 to 3 W, so a 20,000 mAh power bank should last many hours. If the night-vision camera's daytime picture is not good enough for product names and dates, use a camera with a switchable infrared filter (colour by day, infrared at night), about US$40 for the module alone. For counting alone, cameras are only needed where misplaced boxes stay on the shelf.</aside>
+</section>

@@ -71,6 +71,57 @@ shelf is the simplest "board". A small screen on the shelf itself is possible: a
 [Digi-Key PH](https://www.digikey.ph/en/products/detail/displaytech/DT024ETFT-IPS/28961567)). It needs firmware that is
 not written yet, and the pins need re-planning, because the ESP32's usual display pins (18, 19) are taken by slot 2.
 
+## E. Brownout-ready setup: closed at night, sometimes dark while open
+
+**When the pharmacy is closed at night,** nothing extra is needed: nobody touches the shelves, and if someone does,
+the weight sensors count it in the dark.
+
+**When it is dark while open (usually a brownout),** backup power matters more than the camera:
+
+* **Without backup power** the board, the cameras and the Wi-Fi router go off. The counts are not lost: they are
+  saved on the board, and when power returns it compares the weight on the plate with what it saved. If boxes moved
+  in the dark, it corrects the count where it can and otherwise flags "recount needed" (scenario 11 in the report:
+  10 of 10 runs as expected). But nobody sees the counts during the brownout, and the cameras miss what happened.
+* **With a small backup battery per shelf,** counting stays live. **Back up the Wi-Fi router too:** if only the board
+  has power, it keeps counting but phones cannot reach the dashboard until the router is back.
+* **Runtime, rough estimate (not measured):** one shelf's board with four HX711s plus a camera with infrared lights
+  on draws very roughly 2-3 W. A 20,000 mAh power bank holds about 74 Wh, so it should last many hours. Measure the
+  real draw on the bench.
+
+**Cameras that see in the dark use infrared (night vision):** infrared lights the shelf with light people cannot see,
+and the camera picks it up. In the dark the picture is black and white, so products are told apart by shape and print,
+not colour, and some printed dates fade. The pharmacy is open mostly in daylight, so the camera must also give a good
+daytime picture. **Buy one night-vision camera first and test it in the pharmacy, by day and in the dark, with your own
+boxes** before buying more.
+
+| Item | Per shelf | What to look for | Indicative price | Source |
+|---|---|---|---|---|
+| Night-vision camera board (replaces the camera board and LED strip in B) | 1 | DFRobot ESP32-S3 AI camera (DFR1154): infrared lights and a 160° lens built in. Its daytime colour is unconfirmed | US$18.90, imported (no Philippine listing found): about ₱1,080-1,210 at ₱57-64 per US$, plus shipping and customs | [DFRobot](https://www.dfrobot.com/product-2899.html?tracking=pyajAg), [DFRobot wiki](https://wiki.dfrobot.com/dfr1154/) |
+| *If its daytime picture is not good enough:* a camera with a switchable infrared filter | 1 | Colour by day, infrared at night, e.g. an OV5640 IR-cut module; needs its own board and infrared lights, and automatic switching on these boards is unconfirmed | about US$40 for the camera module alone, imported | [OZRobotics](https://ozrobotics.com/shop/ir-cut-camera-module-hd-5mp-esp32/) |
+| Backup battery (mini DC UPS or power bank that charges and powers at once) | 1 | 5 V output for the ESP32 and the camera | ₱909-1,095 | [Lazada](https://www.lazada.com.ph/trending/Uninterrupted-Power-Supply-Best-Price/8672076), [Datablitz](https://ecommerce.datablitz.com.ph/products/ske-b300c-6600mah-30w-2-5a-mini-dc-portable-ups-power-bank) |
+| Backup battery for the Wi-Fi router | 1 for the shop | Match the router's adapter: many routers need 12 V | ₱1,095-2,675 | [Datablitz](https://ecommerce.datablitz.com.ph/products/ske-b300c-6600mah-30w-2-5a-mini-dc-portable-ups-power-bank), [Winland](https://winlanddepot.com/products/panther-by-winland-mini-dc-ups-36w-5v-9v-12v-poe-for-wifi-router-modem-biometrics-cctv-cameras) |
+
+Check each backup battery's output voltage against the device before buying: the ESP32 boards need 5 V, and many
+routers 12 V. Exchange rate: sources disagreed (₱57-64 per US$ on 18 December 2026:
+[Wise](https://wise.com/us/currency-converter/usd-to-php-rate), [Investing.com](https://ca.investing.com/currencies/usd-php)).
+
+**Four shelves, brownout-ready, listed prices only:**
+
+| Part | Cost |
+|---|---|
+| Weight part, 4 shelves (A) | ₱7,280-18,280 |
+| 4 night-vision cameras + 5 V adapters | ₱4,830-5,620, plus shipping and customs |
+| 4 backup batteries, one per shelf | ₱3,636-4,380 |
+| Backup battery for the router | ₱1,095-2,675 |
+| **Total** | **about ₱16,800-31,000** |
+| Shared device for product recognition | ₱0 with the pharmacy's PC, up to ₱8,389 |
+| Phone app (the dashboard on the staff's phones) | ₱0 |
+
+**How many cameras:** for counting alone, none are needed if staff put misplaced boxes back every day (weight alone
+stayed near 99% over five simulated days). If misplaced boxes stay on the shelf, use one camera per shelf where that
+happens (weight + camera held 97% by day 5, weight alone 84%). Reading expiry dates needs the camera close: roughly,
+a 2-megapixel camera covering 2 m of shelf sees a 3 mm digit as 2-3 pixels (unreadable), covering 50 cm about 10.
+
 ## Totals, listed prices only
 
 | Configuration | Per 4-slot shelf | Not included |
@@ -78,6 +129,7 @@ not written yet, and the pins need re-planning, because the ESP32's usual displa
 | Weight only | ₱1,820-4,570 | wiring, enclosure, plates if not in the kit |
 | Weight + camera | ₱3,710-7,080 | the above, camera mount, the recognition device (₱0-8,389, shared) |
 | Once per project | ₱0-9,637 | reference mass |
+| 4 shelves, brownout-ready (section E) | ₱16,800-31,000 | the shared recognition device, mounts, import shipping and customs |
 
 These ranges come from listings that were partly out of stock. They are good enough to say the hardware for one
 shelf costs a few thousand pesos, not tens of thousands; they are not good enough for a payback calculation.
