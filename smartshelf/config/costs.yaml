@@ -1,9 +1,54 @@
-# Indicative component prices, found by web search on 2026-12-17.  NOT quotes: listings change,
+# Indicative component prices, found by web search on 2026-12-17 and 2026-12-18 (search results, not checked on
+# each page).  The full materials list with quantities: docs/MATERIALS.md.  NOT quotes: listings change,
 # many were out of stock, and some are imports with shipping/customs on top.  Replace with real
 # local quotes (tag MEASURED) before using them in the feasibility study.
-# Quantities are per 4-slot shelf.  Plates, brackets, wiring, enclosure and the device that runs
-# product recognition (phone, PC or server) are NOT included.
+# Wiring, enclosure, mounts and brackets are NOT priced.
 components:
+  load_cell_kit_ph:
+    what: "5 kg load cell + HX711 kit (Philippines); with plates, spacers and screws, or without"
+    indicative: "PHP 885 with mechanical parts (low stock); PHP 349 without (out of stock)"
+    sources:
+      - https://circuit.rocks/weight-sensor-scales-kit-hx711-5kg
+      - https://circuit.rocks/weight-sensor-kit?tag=level
+  hx711_split_supply:
+    what: "HX711 board with separate VCC/VDD (spec power option A), e.g. SparkFun SEN-13879"
+    indicative: "USD 4.95-11.50 (imported; no Philippine listing found)"
+    sources:
+      - https://www.sparkfun.com/products/13879
+  esp32_devkit:
+    what: "ESP32-WROOM-32 development board (DevKitC / DevKit V1)"
+    indicative: "PHP 296 (Lazada) to PHP 831 (circuit.rocks DevKitC)"
+    sources:
+      - https://www.lazada.com.ph/products/-i15573716991-s133444815264.html
+      - https://circuit.rocks/collections/esp32-devkits
+  power_adapter_5v:
+    what: "5 V 2-3 A power adapter (one for the weighing board, one for the camera)"
+    indicative: "PHP 129-195 (both sold out at the time)"
+    sources:
+      - https://www.makerlab-electronics.com/products/9448
+      - https://circuit.rocks/ac-dc-5v-2-4a-switching-power-supply-with-20awg-microusb-cable-raspberry-pi.html
+  acrylic_sheet:
+    what: "5 mm clear acrylic, 305 x 625 mm (plates, if the kit has none)"
+    indicative: "PHP 805 incl. VAT per sheet (RS Philippines)"
+    sources:
+      - https://ph.rs-online.com/web/p/plastic-sheets/7698749
+  led_strip:
+    what: "White USB 5 V LED strip (steady light for the camera)"
+    indicative: "PHP 799 for 3 m (IKEA, adapter separate); PHP 1,210 + VAT for 1 m (RS)"
+    sources:
+      - https://www.ikea.com/ph/en/p/kabbleka-led-lighting-strip-with-usb-adjustable-color-80609715/
+      - https://ph.rs-online.com/web/p/led-strip-lights/1766771
+  recognition_device:
+    what: "Runs product recognition, shared by all shelves: the pharmacy's PC, or a Raspberry Pi 5 4 GB"
+    indicative: "PHP 0 (existing PC); PHP 6,499-6,825 board only (sold out), PHP 8,389 bundle"
+    sources:
+      - https://makerlab-electronics.com/products/raspberry-pi-5-4gb-8gb-ram-single-board-computer
+      - https://circuit.rocks/collections/raspberry-pi-5
+  reference_mass:
+    what: "1 kg reference mass for calibration (once per project)"
+    indicative: "PHP 9,637 certified class M1 (RS); or PHP 0 with an object weighed on a borrowed calibrated scale"
+    sources:
+      - https://ph.rs-online.com/web/p/calibration-weights/2102972
   load_cell_kit:
     what: "5 kg bar load cell + HX711 module"
     indicative: "GBP 4.36 (Joy-iT kit, Rapid); EUR 5.36 (Buerklin); USD 12.49-20.95 (Walmart, Fruugo). No Philippine listing found."
@@ -31,6 +76,11 @@ components:
       - https://www.lazada.com.ph/products/-i5312658265-s31684813069.html
       - https://www.waveshare.com/product/esp32-related/cameras/esp32-s3-cam-ov5640.htm
 configurations:
-  weight_only:   {load_cell_kit: 4, esp32_devkit: 1}
-  camera_only:   {esp32_s3_cam: 1, recognition_device: "shared, not priced"}
-  weight_camera: {load_cell_kit: 4, esp32_devkit: 1, esp32_s3_cam: 1, recognition_device: "shared, not priced"}
+  weight_only:   {load_cell_kit_ph: 4, esp32_devkit: 1, power_adapter_5v: 1}
+  camera_only:   {esp32_s3_cam: 1, power_adapter_5v: 1, led_strip: 1, recognition_device: shared}
+  weight_camera: {load_cell_kit_ph: 4, esp32_devkit: 1, power_adapter_5v: 2, esp32_s3_cam: 1, led_strip: 1, recognition_device: shared}
+# Listed prices only (PHP, per 4-slot shelf; see docs/MATERIALS.md): weight only 1,820-4,570;
+# weight + camera 3,710-7,080; plus the shared recognition device 0-8,389 and, once, a reference mass 0-9,637.
+per_shelf_php_listed_only:
+  weight_only: [1820, 4570]
+  weight_camera: [3710, 7080]

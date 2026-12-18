@@ -430,9 +430,12 @@ def main():
         w("|---|---|---|")
         for k, c in costs["components"].items():
             w(f"| {c['what']} | {c['indicative']} | " + ", ".join(f"[{i+1}]({u})" for i, u in enumerate(c["sources"])) + " |")
-        w("\nA per-shelf total is **not** computed: the ESP32 board and the device that would run product recognition are not "
-          "priced, and the listings are in mixed currencies. Per 4-slot shelf: weight only = 4 load-cell kits + 1 ESP32; camera "
-          "only = 1 camera board + the recognition device; both = the two together.\n")
+        ps = costs.get("per_shelf_php_listed_only", {})
+        if ps:
+            w(f"\n**Per 4-slot shelf, listed Philippine prices only:** weight only ₱{ps['weight_only'][0]:,}-{ps['weight_only'][1]:,}; "
+              f"weight + camera ₱{ps['weight_camera'][0]:,}-{ps['weight_camera'][1]:,}, before wiring, enclosure and mounts, plus a "
+              "shared device for product recognition (₱0 with the pharmacy's PC, up to about ₱8,400). Several listings were out of "
+              "stock, so these are not good enough for a payback calculation. Full list with quantities: `docs/MATERIALS.md`.\n")
 
     if md and "dates" in md.get("nominal", {}):
         w("## 10. Expiry dates over five days (added study)\n")

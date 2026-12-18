@@ -344,12 +344,20 @@ Found by web search on 2026-12-17; many listings were out of stock or imported. 
 
 | Part | Indicative price | Sources |
 |---|---|---|
+| 5 kg load cell + HX711 kit (Philippines); with plates, spacers and screws, or without | PHP 885 with mechanical parts (low stock); PHP 349 without (out of stock) | [1](https://circuit.rocks/weight-sensor-scales-kit-hx711-5kg), [2](https://circuit.rocks/weight-sensor-kit?tag=level) |
+| HX711 board with separate VCC/VDD (spec power option A), e.g. SparkFun SEN-13879 | USD 4.95-11.50 (imported; no Philippine listing found) | [1](https://www.sparkfun.com/products/13879) |
+| ESP32-WROOM-32 development board (DevKitC / DevKit V1) | PHP 296 (Lazada) to PHP 831 (circuit.rocks DevKitC) | [1](https://www.lazada.com.ph/products/-i15573716991-s133444815264.html), [2](https://circuit.rocks/collections/esp32-devkits) |
+| 5 V 2-3 A power adapter (one for the weighing board, one for the camera) | PHP 129-195 (both sold out at the time) | [1](https://www.makerlab-electronics.com/products/9448), [2](https://circuit.rocks/ac-dc-5v-2-4a-switching-power-supply-with-20awg-microusb-cable-raspberry-pi.html) |
+| 5 mm clear acrylic, 305 x 625 mm (plates, if the kit has none) | PHP 805 incl. VAT per sheet (RS Philippines) | [1](https://ph.rs-online.com/web/p/plastic-sheets/7698749) |
+| White USB 5 V LED strip (steady light for the camera) | PHP 799 for 3 m (IKEA, adapter separate); PHP 1,210 + VAT for 1 m (RS) | [1](https://www.ikea.com/ph/en/p/kabbleka-led-lighting-strip-with-usb-adjustable-color-80609715/), [2](https://ph.rs-online.com/web/p/led-strip-lights/1766771) |
+| Runs product recognition, shared by all shelves: the pharmacy's PC, or a Raspberry Pi 5 4 GB | PHP 0 (existing PC); PHP 6,499-6,825 board only (sold out), PHP 8,389 bundle | [1](https://makerlab-electronics.com/products/raspberry-pi-5-4gb-8gb-ram-single-board-computer), [2](https://circuit.rocks/collections/raspberry-pi-5) |
+| 1 kg reference mass for calibration (once per project) | PHP 9,637 certified class M1 (RS); or PHP 0 with an object weighed on a borrowed calibrated scale | [1](https://ph.rs-online.com/web/p/calibration-weights/2102972) |
 | 5 kg bar load cell + HX711 module | GBP 4.36 (Joy-iT kit, Rapid); EUR 5.36 (Buerklin); USD 12.49-20.95 (Walmart, Fruugo). No Philippine listing found. | [1](https://www.rapidonline.com/joy-it-load-cell-5-kg-00-0858), [2](https://www.buerklin.com/en/p/joy-it/single-board-computer/sen-hx711-05r2/31G0028/), [3](https://www.walmart.com/ip/8157615391), [4](https://www.fruugo.us/weight-sensor-module-hx711-5kg-load-cell-arduino-compatible-33v5v-for-electronic-scale-projects/p-421352410) |
 | HX711 module alone | PHP 837 for 3 (HiLetgo, Ubuy PH, imported) | [1](https://www.ubuy.com.ph/product/13MUCU7O-hiletgo-3pcs-hx711-weighing-sensor-dual-channel-24-bit-precision-a-d-module-pressure-sensor) |
 | ESP32-CAM board with OV2640 camera | PHP 327-750 at Philippine shops (often sold out); PHP 630 single (Ubuy PH) | [1](https://circuit.rocks/products/product-2659), [2](https://www.makerlab-electronics.com/products/esp32-cam-wifi-bluetooth-module-with-ov2640-camera), [3](https://www.ubuy.com.ph/product/46NDVSUWU-aokin-esp32-cam-camera-module-esp32-development-board-wifi-and-bluetooth-with-ov2640-2mp-camera-for-arduino-1-pcs) |
 | ESP32-S3 camera board (more memory for on-board recognition) | PHP 964 (Lazada PH, discounted); USD 12-20 (eBay, Waveshare) | [1](https://www.lazada.com.ph/products/-i5312658265-s31684813069.html), [2](https://www.waveshare.com/product/esp32-related/cameras/esp32-s3-cam-ov5640.htm) |
 
-A per-shelf total is **not** computed: the ESP32 board and the device that would run product recognition are not priced, and the listings are in mixed currencies. Per 4-slot shelf: weight only = 4 load-cell kits + 1 ESP32; camera only = 1 camera board + the recognition device; both = the two together.
+**Per 4-slot shelf, listed Philippine prices only:** weight only ₱1,820-4,570; weight + camera ₱3,710-7,080, before wiring, enclosure and mounts, plus a shared device for product recognition (₱0 with the pharmacy's PC, up to about ₱8,400). Several listings were out of stock, so these are not good enough for a payback calculation. Full list with quantities: `docs/MATERIALS.md`.
 
 ## 10. Expiry dates over five days (added study)
 
