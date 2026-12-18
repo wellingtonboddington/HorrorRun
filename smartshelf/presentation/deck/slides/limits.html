@@ -1,23 +1,23 @@
 <section id="limits" class="dark withfoot">
 <p class="eyebrow">Read the results with this in mind</p>
-<h2>A passing simulation shows the design is plausible, not that it works in a pharmacy</h2>
+<h2>The kit passes only under conditions a pharmacy may not meet</h2>
 <div class="row roomy" style="margin-top:64px;gap:48px">
 <div class="col" style="flex:1">
-<h3>Still assumptions</h3>
-<p class="small">How hands touch the plate: the biggest driver of errors</p>
-<p class="small">Customer traffic, bumps, presses, misplacement rate</p>
-<p class="small">Real box weights and their spread</p>
-<p class="small">Mechanical noise of a real shelf</p>
-<p class="small">Camera accuracy: no camera has been tested</p>
+<h3>The pass assumes</h3>
+<p class="small">A daily recount and tidy‑up, or staff who act on alerts</p>
+<p class="small">Products near 30 g (70 g and 180 g slots miss)</p>
+<p class="small">Boxes from every delivery weigh like the calibration boxes</p>
+<p class="small">The assumed hand behaviour and traffic</p>
+<p class="small">A delay target measured inside the kit, not on screen</p>
 </div>
 <div class="col" style="flex:1">
 <h3>Not yet run</h3>
 <p class="small">The firmware on a real ESP32, or in Wokwi</p>
-<p class="small">Any bench test with a real load cell</p>
+<p class="small">Any bench test with a real load cell or camera</p>
 <p class="small">Opened boxes and loose tablets</p>
 <p class="small">The time study of manual vs assisted counting</p>
 </div>
 </div>
-<p class="foot">All parameters and their source tags are listed in the report, section 8.</p>
-<aside>The firmware compiles against the shared core with host stubs, and the Wokwi diagram and scenarios are written, but neither was executed on this build machine.</aside>
+<p class="foot">All parameters and their source tags: report section 12. Every review finding and what was done: section 11.</p>
+<aside>The firmware builds for the ESP32 with PlatformIO and compiles against the shared core, and the Wokwi diagram and scenarios are written, but neither has been run on a board. Camera accuracy, box weights, hand behaviour and traffic are all assumptions until measured.</aside>
 </section>

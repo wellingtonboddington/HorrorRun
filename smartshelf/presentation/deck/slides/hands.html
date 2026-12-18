@@ -1,7 +1,7 @@
 <section id="hands" class="withfoot">
 <p class="eyebrow">What went wrong first</p>
 <h2>A hand resting on the plate looks exactly like boxes arriving</h2>
-<p class="lead" style="margin-top:32px;width:1600px">At 10 readings per second the HX711 filter smooths away hand tremor. A still hand of 147 g read as “+5 boxes”, then “−6” when it left with one box.</p>
+<p class="lead" style="margin-top:32px;width:1600px">At 10 readings per second the HX711 filter smooths away hand tremor. A still hand can read as several boxes arriving, then as boxes leaving when it lifts off with one.</p>
 <div class="row" style="margin-top:48px">
 <div class="card in" style="--i:0"><p class="tag">Fix 1</p><h3>Undo the hand</h3><p>A change is also tried as “the mass that just appeared, leaving, plus whole boxes”. The likelier reading wins.</p></div>
 <div class="card in" style="--i:1"><p class="tag">Fix 2</p><h3>Hold odd alerts 10 s</h3><p>Weight that fits no box count and leaves again within 10 s was a hand. No alert.</p></div>
@@ -9,9 +9,9 @@
 <div class="card in" style="--i:3"><p class="tag">Fix 4</p><h3>Re‑check by total weight</h3><p>An uncertain count is reset from the total weight, but only when that is trustworthy.</p></div>
 </div>
 <div class="row" style="margin-top:48px;gap:96px">
-<p class="note"><b>Quantity correct:</b> 80.7% → 99.7% of the time</p>
-<p class="note"><b>False alerts:</b> 1.16 → 0.09 per slot per day</p>
+<p class="note"><b>False alerts:</b> 0.42 per slot per day without fixes 2 and 3, 0.06 with them</p>
+<p class="note"><b>Single‑box events right:</b> 98.45% without, 98.69% with</p>
 </div>
-<p class="foot">Before/after on tuning seeds during development, before thresholds were frozen. Hand behaviour itself is an assumption.</p>
-<aside>These are logic changes, not threshold tweaks, and all were made on tuning data. The hand model (50% of interactions touch the plate, 10 to 150 g, 3 to 10% unsteadiness) is the single biggest assumption behind the results. Filming real shelves would settle it.</aside>
+<p class="foot">Frozen core with fixes 2 and 3 switched off, tuning seeds 0–199 (experiments/ablation.py). Fixes 1 and 4 have no switch. Hand behaviour is an assumption.</p>
+<aside>These are logic changes, not threshold tweaks, and all were made on tuning data. An earlier version of this slide quoted before/after numbers from a development run that was not stored; these come from a stored run. With only fix 2 off, false alerts are 0.21 per slot per day; with only fix 3 off, 0.085, and single-box accuracy drops to 98.45%. The hand model (50% of interactions touch the plate, 10 to 150 g, 3 to 10% unsteadiness) is the single biggest assumption behind the results. Filming real shelves would settle it.</aside>
 </section>

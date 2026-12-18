@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 
 import matplotlib
@@ -53,7 +54,7 @@ def save(fig, name):
 
 
 def ci_err(v, scale=1.0):
-    return [[(v[0] - v[1]) * scale], [(v[2] - v[0]) * scale]]
+    return [[max(0.0, (v[0] - v[1]) * scale)], [max(0.0, (v[2] - v[0]) * scale)]]
 
 
 def fig_targets():
@@ -69,9 +70,18 @@ def fig_targets():
     for ax, (title, key, sc, unit, tgt, rule) in zip(axs, panels):
         for i, (lab, agg) in enumerate(conds):
             v = agg[key]
+            two = key == "delay_p95_single" and "delay_p95_display" in agg
             ax.errorbar([i], [v[0] * sc], yerr=ci_err(v, sc), fmt="o", color=S1, ms=7, capsize=5, lw=2)
-            ax.annotate(f"{v[0]*sc:.2f}{unit}", (i, v[0] * sc), xytext=(10, 0), textcoords="offset points",
-                        va="center", color=INK, fontsize="medium")
+            if two:
+                ax.annotate(f"{v[0]:.2f}s", (i, v[0]), xytext=(10, 0), textcoords="offset points",
+                            va="center", color=S1, fontsize="medium")
+                d = agg["delay_p95_display"]
+                ax.errorbar([i], [d[0]], yerr=ci_err(d), fmt="s", color=S2, ms=7, capsize=5, lw=2)
+                ax.annotate(f"{d[0]:.2f}s", (i, d[0]), xytext=(10, 0), textcoords="offset points",
+                            va="center", color=S2, fontsize="medium")
+            else:
+                ax.annotate(f"{v[0]*sc:.2f}{unit}", (i, v[0] * sc), xytext=(10, 0), textcoords="offset points",
+                            va="center", color=INK, fontsize="medium")
         ax.axhline(tgt, color=CRIT, lw=1.2)
         ax.text(-0.55, tgt, " target", color=CRIT, va="bottom", ha="left", fontsize="small")
         ax.set_xticks(range(len(conds)), [c[0] for c in conds])
@@ -81,7 +91,9 @@ def fig_targets():
         if key == "false_alerts_total":
             ax.set_ylim(0, 1.2)
         elif key == "delay_p95_single":
-            ax.set_ylim(2.0, 3.3)
+            ax.set_ylim(2.5, 3.8)
+            if "delay_p95_display" in conds[0][1]:
+                ax.set_xlabel("upper CI bound must be < 3 s\n■ on screen   ● in the core", fontsize="small")
         else:
             ax.set_ylim(97, 100.2)
     fig.suptitle("Pass targets under the nominal condition (test seeds, 95% CIs)", x=0.01, ha="left", fontweight="bold")
@@ -336,7 +348,7 @@ def fig_camera_compare():
         for i, ((name, col), a) in enumerate(zip(SYS, aggs)):
             v = a[key]
             ax.barh([i], [v[0] * sc], color=col, height=0.62)
-            ax.errorbar([v[0] * sc], [i], xerr=[[(v[0] - v[1]) * sc], [(v[2] - v[0]) * sc]], color=INK, capsize=3, lw=1)
+            ax.errorbar([v[0] * sc], [i], xerr=[[max(0.0, (v[0] - v[1]) * sc)], [max(0.0, (v[2] - v[0]) * sc)]], color=INK, capsize=3, lw=1)
             ax.text(v[2] * sc, i, f"  {v[0]*sc:.1f}" if sc == 100 else f"  {v[0]:.2f}", va="center", fontsize="small", color=INK)
         ax.set_yticks(range(4), [n for n, _ in SYS] if ax is axs[0] else [""] * 4)
         ax.invert_yaxis()
@@ -406,28 +418,97 @@ def fig_blind_spots():
 
 
 def fig_dates():
-    cs = load("camera_study.json")
-    if not cs:
+    md = load("multiday.json")
+    if not md or "dates" not in md.get("nominal", {}):
         return
-    d = cs["dates"]
+    d = md["nominal"]["dates"]
     names = list(d)
+    n_days = md["days"]
     fig, axs = plt.subplots(1, 2, figsize=(13, 3.9))
-    for ax, key, title in ((axs[0], "overlap", "Boxes with the right expiry date"),
-                           (axs[1], "earliest", "Earliest expiry shown right")):
+    for ax, key, title in ((axs[0], "right_date", f"Boxes with the right expiry date, day {n_days}"),
+                           (axs[1], "earliest_right", f"Earliest expiry right (no unknown boxes), day {n_days}")):
         for i, n in enumerate(names):
-            v = d[n][key]
+            v = d[n][-1][key]
+            v1 = d[n][0][key]
             col = S3 if "camera" in n else S1
             ax.barh([i], [v[0] * 100], color=col, height=0.6)
-            ax.errorbar([v[0] * 100], [i], xerr=[[(v[0] - v[1]) * 100], [(v[2] - v[0]) * 100]], color=INK, capsize=3, lw=1)
-            ax.text(v[2] * 100 + 1, i, f"{v[0]*100:.1f}%", va="center", fontsize="small", color=INK)
+            ax.errorbar([v[0] * 100], [i], xerr=[[max(0.0, (v[0] - v[1]) * 100)], [max(0.0, (v[2] - v[0]) * 100)]], color=INK, capsize=3, lw=1)
+            ax.plot([v1[0] * 100], [i], marker="|", ms=14, mew=2, color=INK2)
+            ax.text(max(v[2], v1[0]) * 100 + 1, i, f"{v[0]*100:.1f}%", va="center", fontsize="small", color=INK)
         ax.set_yticks(range(len(names)), names if ax is axs[0] else [""] * len(names))
         ax.invert_yaxis()
         ax.set_xlim(0, 110)
         ax.set_title(title, loc="left", fontsize="medium")
-        ax.set_xlabel("% of hourly checks", fontsize="small")
+        ax.set_xlabel("% of hourly checks (grey tick: day 1)", fontsize="small")
         ax.grid(axis="y", visible=False)
     fig.tight_layout()
     save(fig, "dates.png")
+
+
+def fig_multiday():
+    md = load("multiday.json")
+    if not md:
+        return
+    days = np.arange(1, md["days"] + 1)
+    series = [("Weight only, half the misplaced boxes stay", md["nominal"]["W"], S1, "o"),
+              ("Weight + camera, same shelves", md["nominal"]["F"], S3, "s"),
+              ("Weight only, every misplaced box taken back", md["all_fixed"]["W"], S2, "^"),
+              ("Weight only, 1 slot, no misplacements", md["one_slot"]["W"], "#f2a600", "D")]
+    fig, ax = plt.subplots(figsize=(10, 4.6))
+    ends = []
+    for lab, rows, col, mk in series:
+        y = np.array([r["time_correct"][0] for r in rows]) * 100
+        lo = np.array([r["time_correct"][1] for r in rows]) * 100
+        hi = np.array([r["time_correct"][2] for r in rows]) * 100
+        ax.fill_between(days, lo, hi, color=col, alpha=0.15, lw=0)
+        ax.plot(days, y, marker=mk, color=col, lw=2, ms=6)
+        ends.append([y[-1], y[-1], lab, col])
+    # end labels, pushed apart so they do not overlap
+    ends.sort(key=lambda e: -e[0])
+    gap = 1.25
+    for i in range(1, len(ends)):
+        ends[i][1] = min(ends[i][1], ends[i - 1][1] - gap)
+    for yv, yl, lab, col in ends:
+        ax.annotate(f"{yv:.1f}%  {lab}", (days[-1], yv), xytext=(days[-1] + 0.12, yl), textcoords="data",
+                    va="center", color=col, fontsize="small", fontweight="bold", annotation_clip=False)
+    ax.axhline(98, color=CRIT, lw=1.2)
+    ax.text(2.5, 97.85, "target 98%", color=CRIT, fontsize="small", va="top", ha="center")
+    ax.set_xticks(days, [f"Day {d}" for d in days])
+    ax.set_xlim(0.8, md["days"] + 0.2)
+    lo_all = min(min(r["time_correct"][1] for r in s[1]) for s in series) * 100
+    ax.set_ylim(min(80, math.floor(lo_all) - 1), 100.5)
+    ax.set_ylabel("quantity shown correctly (%)")
+    ax.set_title(f"Five opening days in a row, one calibration, nobody acts on alerts ({md['shelves_per_variant']} shelves per line)",
+                 loc="left")
+    save(fig, "multiday.png")
+
+
+def fig_camera_controls():
+    cs = load("camera_study.json")
+    if not cs or "controls" not in cs:
+        return
+    c = cs["controls"]
+    rows = [("Weight + camera (full)", cs["by_setting"][0]["F"], S3),
+            ("… camera sees hands only, no boxes", c["hand_only"], S3),
+            ("… camera recognises no products", c["no_recog"], S3),
+            ("… camera worse than the fusion assumes", c["mismatch"], S3),
+            ("Weight only", cs["W"], S1),
+            ("Camera only, every box in view, 10 s snapshots", c["cam_fast"], S2)]
+    fig, axs = plt.subplots(1, 2, figsize=(13, 3.6))
+    for ax, key, title in ((axs[0], "time_correct", "Quantity shown correctly"), (axs[1], "misplace", "Wrong-product boxes caught")):
+        for i, (lab, a, col) in enumerate(rows):
+            v = a[key]
+            ax.barh([i], [v[0] * 100], color=col, height=0.6)
+            ax.errorbar([v[0] * 100], [i], xerr=[[max(0.0, (v[0] - v[1]) * 100)], [max(0.0, (v[2] - v[0]) * 100)]], color=INK, capsize=3, lw=1)
+            ax.text(v[2] * 100 + 0.3, i, f"{v[0]*100:.1f}%", va="center", fontsize="small", color=INK)
+        ax.set_yticks(range(len(rows)), [r[0] for r in rows] if ax is axs[0] else [""] * len(rows))
+        ax.invert_yaxis()
+        ax.set_xlim(80 if key == "time_correct" else 0, 101.5 if key == "time_correct" else 112)
+        ax.set_title(title, loc="left", fontsize="medium")
+        ax.set_xlabel("%", fontsize="small")
+        ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    save(fig, "camera_controls.png")
 
 
 def deck():
@@ -441,6 +522,8 @@ def deck():
         fig_camera_compare()
         fig_blind_spots()
         fig_dates()
+        fig_multiday()
+        fig_camera_controls()
     PREFIX[0] = ""
 
 
@@ -456,6 +539,8 @@ def main():
     fig_camera_sweep()
     fig_blind_spots()
     fig_dates()
+    fig_multiday()
+    fig_camera_controls()
 
 
 if __name__ == "__main__":

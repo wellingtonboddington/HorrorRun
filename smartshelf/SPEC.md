@@ -1,11 +1,13 @@
-# Smart Shelf Sensor Kit: Simulation Spec (v3)
+# Smart Shelf Sensor Kit: Simulation Spec (v3.1)
 
-Implementation spec for Claude Code · v2 17 December 2026 · v3 18 December 2026
+Implementation spec for Claude Code · v2 17 December 2026 · v3 and v3.1 18 December 2026
 
 * v2 = v1 reviewed by Claude Opus: equations, units, pins and references checked.
 * **v3 = v2 plus visual sensors (a shelf camera, alone and fused with weight) and an expiry-date ledger**, at the
   project owner's request. Additions are marked **(v3)**. Section 13 lists every change from v2 and why.
   Nothing in v2's pass targets (9.3) changed.
+* **v3.1 = v3 corrected after an adversarial review** (multi-day runs, delay on screen, per-slot verdicts, date ledger,
+  camera controls). Marked **(v3.1)**; listed at the end of section 13.
 
 ---
 
@@ -170,13 +172,14 @@ There is no pixel simulation. A camera's contribution is summarized by what it r
 **Weight + camera:** for each group of overlapping camera visits and weight events:
 
 1. While the camera still sees the hand, weight changes are held and summed, so a resting hand never becomes boxes.
-2. Hypotheses: k boxes of this slot's product (k near Δ/µ̂ and the camera's own-box count), plus or minus 1–3 boxes of another product (any catalog product; removal of one never seen arriving gets a low prior).
-3. Score = weight likelihood N(Δ; mass, var) × camera likelihood × prior. The camera likelihood matches reported boxes to true ones as exact, wrong product, wrong direction or phantom, and treats true boxes left over as unseen (with the multi-box factor). A staff "Restock" press divides the other-product prior by 10.
+2. Hypotheses: plus or minus 1–3 boxes of another product (any catalog product), and for each, k boxes of this slot's product near what the weight leaves over (and the camera's own-box count).
+3. Score = weight likelihood N(Δ; mass, var) × camera likelihood × prior. The camera likelihood matches reported boxes to true ones as exact, wrong product, wrong direction or phantom, and treats true boxes left over as unseen (with the multi-box factor). **(v3.1)** The prior is per box: each misplaced box costs p_misplace_prior, taking back a misplaced box the system knows of costs p_remove_known_prior, one never seen arriving costs p_misplace_prior²; 2–5 own boxes in one visit cost k_prior_multi and 6 or more k_prior_large (a staff restock of 1–5 boxes costs nothing). A staff "Restock" press divides the other-product prior by 10.
+3a. **(v3.1)** A hand that rested on the plate shows in the core as an unexplained change followed, within unknown_hold_s, by a change that undoes it plus or minus boxes; the two are decided together.
 4. If no hypothesis is within 3σ of the weight change: UNKNOWN_CHANGE, count unchanged (as v2).
 5. When weight and camera agree (one weight event, same box count, no other product), decide as soon as both have reported; otherwise wait until the hand has left.
 6. Absolute checks: the weight cross-check of 6.4 (net of known foreign boxes; a foreign list the scale contradicts is cleared); a snapshot may settle only a count that is already uncertain.
 
-The fusion uses the camera's nominal error rates as its model of the camera. **A real installation must measure them** (section 11); the study sweeps the true rates to show the effect of a mismatch.
+The fusion uses the camera's nominal error rates as its model of the camera. **A real installation must measure them** (section 11). **(v3.1)** The v3 text said the study sweeps the true rates against a fixed model; it did not (the sweep changed both together). A control now runs a camera worse than the fusion assumes (seen 0.6, product right 0.8, phantoms 0.1).
 
 ### 6.8 Camera blind spots (v3)
 
@@ -184,15 +187,15 @@ Weight alone cannot see swaps of equal weight, look-alike products, or whole mul
 
 ### 6.9 Expiry dates (v3)
 
-**Truth:** each day starts with two lots on the shelf; each restock brings a new lot (sometimes expiring earlier than stock already there); customers take the earliest-expiry box with p_fefo, else any box; returns bring back a box a customer took.
+**Truth:** a shelf starts with two lots; each restock brings a new lot (sometimes expiring earlier than stock already there); customers take the earliest-expiry box with p_fefo, else any box; returns bring back a box a customer took. Staff press "Restock" first with p_restock_press.
 
-**Ledger (software):** per slot, a multiset of expiry dates (or "unknown").
-- Removal: the dates the camera read; otherwise the earliest dates in the ledger.
-- Addition after a staff "Restock" press: the date staff keyed in, else "unknown".
+**Ledger (software):** per slot, the expiry dates (or "unknown") in the order the boxes went on the shelf, **starting from what staff typed at installation** (v3 wrongly started each simulated day from the true dates).
+- Removal: the dates the camera read; otherwise the earliest known date, unless a box of unknown date went on the shelf before that box (then the unknown one: first in, first out, so unknown dates leave as stock turns over).
+- Addition after a staff "Restock" press: the date staff keyed in, else a date the camera read, else "unknown".
 - Any other addition is a return: a date the camera read, or one staff checked, else the date of the box most recently taken out.
 - On a count reconciliation: add "unknown" or remove the earliest.
 
-**Scored hourly:** share of boxes whose date the ledger has right (multiset overlap) and whether the earliest expiry shown is right.
+**Scored hourly over five days in a row** (v3.1; one day from a perfect start hides the build-up): share of boxes whose date the ledger has right (multiset overlap), whether the earliest expiry shown is right with no unknown box in the slot, and whether the earliest *known* date is right. Confidence intervals are bootstrapped over slots, not hourly checks.
 
 ## 7. Software structure
 
@@ -237,9 +240,17 @@ Scenarios 15–20 run as the "blind-spot" cases of the camera study (200 runs ea
 
 v2 unchanged. **(v3)** Camera study: 1,000 simulated 4-slot days on test seeds from 1,200,000, the same days for weight only, camera only and fused; blind-spot cases on seeds from 1,300,000; fusion rules developed on tuning seeds 30,000+. Sweep camera p_item_seen × p_id (4 × 4) and visible capacity (10 of 20; all in view).
 
+**(v3.1, after the adversarial review)**
+- **Several days in a row:** 200 shelves × 5 opening days of 12 h from one calibration and one starting count (test seeds 1,400,000+; 1 slot 1,450,000+; development on tuning seeds 50,000+), for weight only, camera only and fused, with half of the misplaced boxes never taken back and with all of them taken back. Every single-day run starts from the true count, a fresh calibration and a tidy plate, which is a daily recount the kit is meant to save.
+- **Camera controls:** a camera that reports hand visits but no boxes; one with no product recognition; one worse than the fusion assumes; camera only with every box in view and 10 s snapshots.
+- **More sweeps:** lot-to-lot mean box weight (items.lot_sd_pct), hand dwell up to 8 s, hand contact 80 % and 100 %, 60 events per slot-day.
+- The µ × γ grid moved to seeds 1,600,000+ (it overlapped the camera study).
+
 ### 9.2 Report, with 95% confidence intervals
 
-v2 unchanged. **(v3)** Also, for each of weight only, camera only and fused: misplaced boxes caught; count right at end of day; update delay; false alerts by type; blind-spot cases handled; expiry-date overlap and earliest-date-correct for each date method; indicative cost per 4-slot shelf.
+v2 unchanged. **(v3)** Also, for each of weight only, camera only and fused: misplaced boxes caught; count right at end of day; update delay; false alerts by type; blind-spot cases handled; expiry-date overlap and earliest-date-correct for each date method; indicative cost per 4-slot shelf (where the prices allow it).
+
+**(v3.1)** The update delay is reported where the core emits the update **and** on the dashboard screen (the page polls every 0.7 s, adding 0–0.7 s), for single-box events and for every update. Four-slot results are judged **per slot** as well as pooled.
 
 ### 9.3 Pass targets
 
@@ -292,6 +303,9 @@ A passing simulation shows the design is plausible under the stated assumptions.
 - **(v3)** Budget per shelf: does catching wrong-slot boxes justify a camera board and a recognition device?
 - **(v3)** Should expiry tracking include near-expiry alerts (how many days ahead)?
 - **(v3)** Are the proposed camera targets (9.3) the right ones?
+- **(v3.1)** Does the 3 s delay target apply on the screen, and to multi-box restocks (which wait 4 s more by design)? Measured inside the core it passes by 0.07 s; on screen it fails.
+- **(v3.1)** Is a daily recount and tidy-up acceptable, or must the kit hold its count for days? Without it, weight alone drifts (misplaced boxes pile up).
+- **(v3.1)** How much do boxes from different deliveries differ in mean weight? A 1–2 % shift breaks restock counting.
 
 ## 13. Changes from v2 and why (v3)
 
@@ -301,6 +315,13 @@ A passing simulation shows the design is plausible under the stated assumptions.
 4. **Setup check extended** (6.5): v2's look-alike rule stops at 3 boxes, but the counter accepts much larger k, so a 180 g box in a 30 g slot is silently +6. Found while building the camera study.
 5. **Privacy added** (5): a camera in a pharmacy can capture people; RA 10173 governs personal information.
 6. **Proposed camera targets** (9.3) are listed but not used for pass/fail until the adviser confirms them. v2's targets are unchanged.
+
+### v3.1 (2026-12-18, after an adversarial review of the study)
+
+7. **Multi-day runs, display delay, per-slot verdicts, camera controls and new sweeps** (9.1, 9.2): the review showed the single-day, in-core, pooled view hid failures.
+8. **Date ledger corrected** (6.9): v3 seeded it with the true dates each day and never removed unknown dates.
+9. **Fusion priors and the hand-rest pairing** (6.7) after multi-day runs on tuning seeds exposed bugs; §6.7's mismatch sentence corrected.
+10. Core: a recount typed while the plate settles applies to the next settled weight; `fault_confirm_n` (2) and `busy_alert_s` (120 s, alert SLOT_BUSY) added. The pass targets are unchanged.
 
 ## 14. References
 

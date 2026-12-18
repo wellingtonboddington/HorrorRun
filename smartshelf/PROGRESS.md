@@ -123,3 +123,87 @@ with both together, and to track expiry dates with staff checking dates at resto
 Tuning-seed result after these changes (100 days): fused quantity correct 99.23 % vs weight 98.42 %, end of day 99.25 %
 vs 97.5 %, misplacements caught 100 % vs 90 %, false alerts 0.142 vs 0.133, p95 delay 2.94 s vs 2.93 s. Then frozen and
 run once on test seeds 1,200,000-1,200,999 (blind-spot cases 1,300,000+). Results: `results/REPORT.md` sections 8-9.
+
+## Adversarial review (2026-12-18, at the project owner's request)
+
+Three independent reviewers, each told to break the study: (1) methods, evaluation and statistics; (2) core code,
+C++ parity, firmware and dashboard; (3) camera study and the claims in the report, README and deck. Their probes used
+tuning seeds or fresh seeds ≥ 5,000,000 only; their scripts were kept out of the repository. Every finding was checked
+before anything was changed; the confirmed ones are below with what was done. Report section 11 has the same table.
+
+**Checked and found sound by the reviewers:** CI formulas (Wilson, Garwood, order statistics, bootstrap); treating events
+as independent (day-level bootstrap gives almost the same interval); tuning/test separation (thresholds unchanged since
+the freeze, tuning.json written before the test run, no winner's curse); the 15 s → 60 s misplacement window (detection
+is flat from 25 s on, because of the frozen hold times); no ground truth reaching `core/`; conservative false-alert and
+event matching; Python/C++ parity (300-seed fuzz over faults, rails, gaps, restores, manual inputs: 0 differences);
+HX711 driver timing; both PlatformIO builds.
+
+### Critical findings
+
+| Finding | Check | Action |
+|---|---|---|
+| Every simulated day starts from the true count, a fresh calibration and a tidy plate | Reproduced on tuning seeds 50,000+: 4 slots, weight only, 98.5 % → 85.6 % quantity correct by day 5; flat at 99 % when every misplaced box is taken back | `experiments/multiday.py` (5 × 12 h, one calibration); test seeds 1,400,000+ (below) |
+| Date ledger seeded with every true date each day; unknown dates never left it | Confirmed (`camera_study.py` used `date_steps[0]`; FEFO removal always took known dates) | Ledger starts from what staff typed at installation; unknown dates leave first in, first out; camera date reads used at an undated restock; scored over 5 days, CIs clustered by slot |
+| Delay timed where the core emits, single-box only | Confirmed: on screen (0.7 s polling) p95 3.53 s on 30 test days; all updates 6.7 s | `delay_p95_display` and `delay_p95_all` added to every result; reported as a FAIL on screen; not re-tuned |
+| Fused misplacement gain is not from product recognition | Confirmed (120 fresh days, seeds 5,100,000+): weight 91.3 %, full camera 98.4 %, camera reporting hands only 99.2 %, no recognition 96.8 % caught | Control runs in the camera study; claims reworded everywhere |
+
+### Major and minor findings (code)
+
+| Finding | Action |
+|---|---|
+| A recount or "confirm empty" typed while a change was still settling was added again (20 + 10 restocked, recount 30 → shown 40) | Both cores: the manual input applies to the next settled weight (`rebase`, saved in NVS) |
+| Negative or non-numeric recount: Python crashed the simulated dashboard; ESP32 set 0 | Refused in the core, dashboard, firmware API (strict parse) and serial (`count_ok`); slot range checked |
+| Two misplaced boxes taken in one grab not matched; a recount kept stale misplaced records → endless RECOUNT_NEEDED | Matching tries the first m records of one product; a recount drops misplaced records the weight disproves |
+| Far-below-zero fault after zeroing with something on the plate could not be cleared | "Confirm empty" in that fault re-zeroes from the latest reading |
+| Unexplained-mass records filled the list in high-stock slots | Alerted unexplained records merge into one; a sum that cancels is dropped |
+| Reboot during the 10 s alert hold lost the alert | Restored records still on hold restart their hold at the first sample |
+| One glitched sample raised SENSOR_FAULT | `fault_confirm_n` = 2 (rail / far-negative samples in a row); one is skipped |
+| A plate that never settles raised nothing (10-min sway: removal reported 400 s late) | SLOT_BUSY after `busy_alert_s` = 120 s (longest normal event on tuning seeds 10,000-10,099: 25 s) |
+| C++ silently capped the window at 128 samples | `ss_create` refuses; the binding raises; firmware prints a settings error |
+| Firmware: calibration job state leaked between slots, flash written on every settle (~635/day), unwired slots alerting, 0-based product ids, `millis()` wrap, large history replies | Job reset, slot check, `cancel s`, refuse `done` without items, 5 s skip as in calibrate.py; ref-only writes at most every 10 min; uncalibrated slots not run; ids 1-based; 64-bit `esp_timer`; history chunked from a fixed buffer, `since=` for new points only |
+| Dashboard history JSON had NaN after "Unplug 10 s"; simulation errors were silent | `null`; the error is shown on the page |
+
+Regression tests: `tests/test_review_fixes.py` (both cores). Both PlatformIO builds pass (RAM 30.0 %, flash 79.7 %).
+
+### Major and minor findings (methods and claims)
+
+| Finding | Action |
+|---|---|
+| 4-slot pass holds only pooled | Per-slot verdicts: A fails quantity shown (lower bound 96.54 %), C and D fail single-box (97.96 %, 97.74 %) |
+| Restock lots assumed to weigh like the calibration boxes | `items.lot_sd_pct` (0 nominal, NOT MEASURED) and a sweep |
+| Hand dwell, contact, traffic never swept | Sweeps `dwell_max` 8 s, `hand_contact` 0.8 / 1.0, `traffic` 60/day |
+| Fusion always given the true camera rates; SPEC 6.7 said otherwise | Mismatch control; SPEC corrected |
+| Camera-only handicapped by its slow re-count | Control: every box in view, 10 s snapshots |
+| Simulated camera got help: truth-based snapshot skipping, own boxes only, perfect date reads, Restock always pressed, look-alikes as easy as any pair | Fixed in `sim/camera.py` and the date model (`p_date_misread`, `p_restock_press`, `p_id_lookalike`) |
+| Hard-coded simulator numbers | Moved to params.yaml with tags (stock cap, misplace/fix delays, impact frequency, tremor, hand edges, truth filter, σ_m for theory curves); 30 test days reproduce the stored results exactly |
+| μ × γ grid seeds overlapped the camera study | Grid moved to 1,600,000+ |
+| Wording: "including look-alikes", sweeps footnote, near-line operating range, hands-slide numbers without a stored source, section references, per-shelf cost | Reworded; hand numbers now from `experiments/ablation.py` (tuning seeds, stored); cost total stated as not computable |
+
+### Fusion bugs found in the multi-day check (tuning seeds 50,000+, before the test run)
+
+| Problem seen | Change |
+|---|---|
+| A misplaced D box taken back with no camera report was read as −6 A boxes: own-box counts were searched only near Δ/µ̂, so "D out, no own boxes" was never a candidate | Own-box counts searched per explanation, near what the weight leaves over after it |
+| "1 B + 3 C misplaced" beat "5 B restocked": the misplacement prior was charged once per visit | Prior per misplaced box; taking back a known misplaced box has its own prior (`p_remove_known_prior` 0.2); 2-5 own boxes in one visit `k_prior_multi` 0.3, 6+ `k_prior_large` 0.01 (a restock of 1-5 costs nothing) |
+| A hand-rest pair from the core (unexplained change, then its undo + 1 box) was decided as two visits: one box counted twice | The pair is decided together |
+
+Multi-day tuning check after the fixes (40 shelves): fused 99.7 % → 99.6 % over 5 days (was 99.7 → 96.8 %).
+
+A side finding: σ̂ from 25 boxes varies by about ±14 %; an unlucky low draw narrows the k-band for a whole multi-day run.
+Candidate fix (not tested): a conservative σ̂.
+
+### Test set run again after the review (2026-12-18, all on test seeds)
+
+| Run | Seeds | Result |
+|---|---|---|
+| Nominal, 1 slot, 1,000 days | 1,000,000+ | Unchanged by the core fixes: single-box 98.85 % [98.68, 99.00], quantity 99.59 %, false alerts 0.048/day; delay p95 2.93 s in the core, **3.54 s on screen (fail)**, 6.8 s over every update |
+| 4 slots, 1,000 shelf-days | 1,100,000+ | Pooled pass except on-screen delay; per slot: A fails quantity shown (96.54 % lower bound), C and D fail single-box (97.96 %, 97.74 %) |
+| Scenarios, 10 seeds each | 0-9 | 298 / 300, the same two misses as before |
+| Sweeps, 29 conditions × 1,000 days | 1,000,000+ | 17 pass with the core delay; fail: σ_x 5 g, γ 5 %, µ 100 g, µ 300 g, stock 100, AR(1) noise (delay upper bound 3.03 s), 80 SPS, lot shift 1 % and 2 %, hand dwell to 8 s, hands always touching, 60 actions/day |
+| µ × γ grid | 1,600,000+ (moved) | Same picture as before |
+| Multi-day, 200 shelves × 5 days | 1,400,000+ / 1,450,000+ | Weight only 98.1 % → 84.2 % (A slot 96.2 → 68.5 %); every misplaced box taken back: flat at ~98.9 %; weight + camera 99.0 → 97.4 %; 1 slot 99.7 → 99.5 % |
+| Dates over 5 days | 1,400,000+ | No entry 0 %; keyed at install and restock 94 → 96 % right, earliest right 83 → 80 %; + camera reads 96 → 97 %, earliest 87 → 85 % (earliest known 90 %) |
+| Camera study, 1,000 days | 1,200,000+ | Weight 98.54 %, fused 99.22 %, hand-only camera 99.05 %, no recognition 99.20 %, worse-than-assumed camera 98.93 %, camera only all-in-view 10 s snapshots 96.94 %; misplacements caught 91.1 % → 100 % |
+| Ablation (hands slide) | tuning 0-199 | False alerts 0.06/day frozen core, 0.42 without alert hold and add-hold; single-box 98.69 % vs 98.45 % |
+
+The replay viewer's day (seed 2026) is identical with the fixed core, so the 30-second clip still matches it.

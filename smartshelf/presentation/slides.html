@@ -48,6 +48,7 @@ section.dark .big { color: var(--on-dark); }
 .roomy .card p { font-size: 30px; }
 .roomy .small { font-size: 30px; }
 .pass { font-size: 24px; font-weight: 600; color: #7DDC8E; line-height: 1.4; }
+.fail { font-size: 24px; font-weight: 600; color: #FF8A80; line-height: 1.4; }
 .note { font-size: 24px; color: var(--body); }
 .fig { width: 1664px; object-fit: contain; background: #FFFFFF; border-radius: 12px; }
 table { font-size: 24px; color: var(--ink); width: 100%; }
@@ -81,7 +82,7 @@ body.notes section.on aside { display: block; position: absolute; left: 0; right
 <p class="eyebrow">Smart Shelf Sensor Kit · Simulation results</p>
 <h1 style="width:1500px">Can a weight‑sensing shelf kit count pharmacy stock reliably?</h1>
 <p class="lead" style="margin-top:40px;color:#B9C6D6;width:1400px">What 1,000 simulated pharmacy days say, before any hardware is bought.</p>
-<p class="foot">Industrial engineering capstone · Pharmacies, Dumaguete City · 17 December 2026</p>
+<p class="foot">Industrial engineering capstone · Pharmacies, Dumaguete City · 17 December 2026, revised 18 December after an adversarial review</p>
 <aside>This deck reports the simulation phase only. Every result holds under stated assumptions (hand behaviour, traffic, box weights, noise) that still need to be measured. The order of work is simulation, then survey, then build.</aside>
 </section>
 <section id="built" class="withfoot">
@@ -129,27 +130,27 @@ body.notes section.on aside { display: block; position: absolute; left: 0; right
 </div>
 <p class="lead" style="margin-top:56px">1 run = one 12‑hour pharmacy day: about 20 customer actions per slot, restocks, 3 bumps and 2 hand presses.</p>
 <p class="foot">Every parameter carries a source tag: DATASHEET, PAPER, DERIVED or ASSUMPTION (config/params.yaml).</p>
-<aside>Separating tuning and test data is what makes the pass/fail verdict meaningful. Changing a threshold after seeing test results would bias them. That did not happen. One evaluation-only scoring window was corrected after the test run and is logged in PROGRESS.md.</aside>
+<aside>Separating tuning and test data is what makes the pass/fail verdict meaningful. Changing a threshold after seeing test results would bias them. That did not happen. One evaluation-only scoring window was corrected after the test run, and after the adversarial review two settings were added (glitch filtering, a slot-busy alert) and the whole test set was run again; both are logged in PROGRESS.md.</aside>
 </section>
 <section id="verdict" class="dark withfoot" data-transition="fade">
-<p class="eyebrow">The answer, under the assumed conditions</p>
-<h2 style="width:1500px">All four pass targets are met, one of them only just</h2>
+<p class="eyebrow">The answer, for one slot and one day from a clean start</p>
+<h2 style="width:1560px">Three targets pass; the delay passes inside the kit but fails on the screen</h2>
 <div class="row" style="margin-top:96px;gap:48px">
 <div class="stat in" style="--i:0"><p class="big">98.9%</p><p class="lbl">single‑box events given the right count</p><p class="pass">Target ≥ 98% · lower bound 98.7%: pass</p></div>
 <div class="stat in" style="--i:1"><p class="big">99.6%</p><p class="lbl">of the time the screen shows the true quantity</p><p class="pass">Target ≥ 98% · lower bound 99.5%: pass</p></div>
-<div class="stat in" style="--i:2"><p class="big">2.93 s</p><p class="lbl">update delay, 95th percentile</p><p class="pass">Target &lt; 3 s · upper bound 2.93 s: pass, thin margin</p></div>
+<div class="stat in" style="--i:2"><p class="big">3.54 s</p><p class="lbl">update delay on screen, 95th percentile (2.93 s inside the kit)</p><p class="fail">Target &lt; 3 s · fail on screen; inside the kit, pass by 0.07 s</p></div>
 <div class="stat in" style="--i:3"><p class="big">0.05</p><p class="lbl">false alerts per slot per day</p><p class="pass">Target &lt; 1 · upper bound 0.06: pass</p></div>
 </div>
-<p class="foot">1 slot, 1,000 simulated 12‑hour days on test seeds; 95% confidence intervals (Wilson, bootstrap, exact Poisson, order statistics).</p>
-<aside>Nominal condition: 5 kg load cell, HX711 at 4.3 V and 10 samples per second, 1 g of extra noise, 30 g boxes with 2% weight spread, 25 boxes for calibration, stock 20, 24–34 °C daily temperature cycle. All of these are assumptions until measured. Pass means the confidence-interval bound meets the target, not just the average.</aside>
+<p class="foot">1 slot, 1,000 simulated 12‑hour days on test seeds, each starting from the true count; 95% confidence intervals. Revised after an adversarial review, 18 Dec 2026.</p>
+<aside>Nominal condition: 5 kg load cell, HX711 at 4.3 V and 10 samples per second, 1 g of extra noise, 30 g boxes with 2% weight spread, 25 boxes for calibration, stock 20, 24–34 °C daily cycle. All assumptions until measured. The delay was first scored where the counting logic emits the update. The dashboard asks for new data every 0.7 s, which adds up to 0.7 s on screen. Multi-box restocks wait 4 s longer on purpose; counting every update, the 95th percentile is about 6.8 s.</aside>
 </section>
 <section id="targets" class="withfoot">
 <p class="eyebrow">One slot and four slots</p>
-<h2>Adding three neighbours and misplaced boxes still clears every target</h2>
-<img src="../results/figures/deck_targets.png" alt="Four panels comparing 1 slot and 4 slots against the pass targets: single-item k correct 98.85% and 98.31% against a 98% target; displayed quantity correct 99.59% and 98.56% against 98%; p95 update delay 2.93 s for both against 3 s; false alerts 0.05 and 0.14 per slot-day against 1." style="width:1664px;height:364px;object-fit:contain;margin-top:56px" class="fig">
-<p class="lead" style="margin-top:48px;width:1600px">The 4‑slot shelf holds 30, 52, 70 and 180 g products. Customers sometimes put a box back in the wrong slot (assumed once per shelf per day), which costs about a point of accuracy.</p>
-<p class="foot">4 slots: 1,000 shelf‑days = 4,000 slot‑days on test seeds. Red lines: targets. Bars: 95% CIs.</p>
-<aside>4-slot results: single-item k correct 98.31% (CI 98.21 to 98.40), quantity correct 98.56% (98.32 to 98.79), p95 delay 2.93 s, 0.14 false alerts per slot-day, almost all UNKNOWN_CHANGE.</aside>
+<h2>Pooled over four products, the numbers still look fine</h2>
+<img src="../results/figures/deck_targets.png" alt="Four panels comparing 1 slot and 4 slots against the pass targets: single-item k correct 98.85% and 98.31% against 98%; displayed quantity correct 99.59% and 98.55% against 98%; p95 update delay 2.93 s inside the kit for both, but 3.54 and 3.55 s on screen, against 3 s; false alerts 0.05 and 0.14 per slot-day against 1." style="width:1664px;height:364px;object-fit:contain;margin-top:56px" class="fig">
+<p class="lead" style="margin-top:48px;width:1600px">The 4‑slot shelf holds 30, 52, 70 and 180 g products, and customers sometimes put a box back in the wrong slot. Pooled, it passes everything but the on‑screen delay. Judged slot by slot, it does not.</p>
+<p class="foot">4 slots: 1,000 shelf‑days = 4,000 slot‑days on test seeds. Red lines: targets. Bars: 95% CIs. Orange squares: delay on the dashboard screen.</p>
+<aside>4-slot pooled results: single-item k correct 98.31% (CI 98.21 to 98.40), quantity correct 98.55% (98.31 to 98.78), p95 delay 2.93 s in the kit and 3.55 s on screen, 0.14 false alerts per slot-day, almost all UNKNOWN_CHANGE. Misplacement rate (once per shelf per day) is an assumption.</aside>
 </section>
 <section id="tradeoff" class="alt withfoot">
 <p class="eyebrow">The design tension</p>
@@ -168,7 +169,7 @@ body.notes section.on aside { display: block; position: absolute; left: 0; right
 <section id="hands" class="withfoot">
 <p class="eyebrow">What went wrong first</p>
 <h2>A hand resting on the plate looks exactly like boxes arriving</h2>
-<p class="lead" style="margin-top:32px;width:1600px">At 10 readings per second the HX711 filter smooths away hand tremor. A still hand of 147 g read as “+5 boxes”, then “−6” when it left with one box.</p>
+<p class="lead" style="margin-top:32px;width:1600px">At 10 readings per second the HX711 filter smooths away hand tremor. A still hand can read as several boxes arriving, then as boxes leaving when it lifts off with one.</p>
 <div class="row" style="margin-top:48px">
 <div class="card in" style="--i:0"><p class="tag">Fix 1</p><h3>Undo the hand</h3><p>A change is also tried as “the mass that just appeared, leaving, plus whole boxes”. The likelier reading wins.</p></div>
 <div class="card in" style="--i:1"><p class="tag">Fix 2</p><h3>Hold odd alerts 10 s</h3><p>Weight that fits no box count and leaves again within 10 s was a hand. No alert.</p></div>
@@ -176,26 +177,34 @@ body.notes section.on aside { display: block; position: absolute; left: 0; right
 <div class="card in" style="--i:3"><p class="tag">Fix 4</p><h3>Re‑check by total weight</h3><p>An uncertain count is reset from the total weight, but only when that is trustworthy.</p></div>
 </div>
 <div class="row" style="margin-top:48px;gap:96px">
-<p class="note"><b>Quantity correct:</b> 80.7% → 99.7% of the time</p>
-<p class="note"><b>False alerts:</b> 1.16 → 0.09 per slot per day</p>
+<p class="note"><b>False alerts:</b> 0.42 per slot per day without fixes 2 and 3, 0.06 with them</p>
+<p class="note"><b>Single‑box events right:</b> 98.45% without, 98.69% with</p>
 </div>
-<p class="foot">Before/after on tuning seeds during development, before thresholds were frozen. Hand behaviour itself is an assumption.</p>
-<aside>These are logic changes, not threshold tweaks, and all were made on tuning data. The hand model (50% of interactions touch the plate, 10 to 150 g, 3 to 10% unsteadiness) is the single biggest assumption behind the results. Filming real shelves would settle it.</aside>
+<p class="foot">Frozen core with fixes 2 and 3 switched off, tuning seeds 0–199 (experiments/ablation.py). Fixes 1 and 4 have no switch. Hand behaviour is an assumption.</p>
+<aside>These are logic changes, not threshold tweaks, and all were made on tuning data. An earlier version of this slide quoted before/after numbers from a development run that was not stored; these come from a stored run. With only fix 2 off, false alerts are 0.21 per slot per day; with only fix 3 off, 0.085, and single-box accuracy drops to 98.45%. The hand model (50% of interactions touch the plate, 10 to 150 g, 3 to 10% unsteadiness) is the single biggest assumption behind the results. Filming real shelves would settle it.</aside>
 </section>
 <section id="shelf4" class="alt withfoot">
-<p class="eyebrow">Four slots, boxes put back in the wrong place</p>
-<h2>91% of misplaced boxes are caught; the small‑box slot is the weak spot</h2>
+<p class="eyebrow">Four slots, judged one slot at a time</p>
+<h2>Three of the four slots miss a target on their own</h2>
 <table style="margin-top:48px">
 <tr><th>Slot · product</th><th class="r">Single‑box events right</th><th class="r">Quantity right (time)</th><th class="r">False alerts / day</th><th class="r">Wrong boxes caught</th></tr>
-<tr><td>1 · A, 30 g</td><td class="r">98.86%</td><td class="r"><span class="bad">97.34%, below target</span></td><td class="r">0.06</td><td class="r"><span class="bad">71.5%</span></td></tr>
+<tr><td>1 · A, 30 g</td><td class="r">98.86%</td><td class="r"><span class="bad">97.34%, fail</span></td><td class="r">0.06</td><td class="r"><span class="bad">71.5%</span></td></tr>
 <tr><td>2 · B, 52 g</td><td class="r">98.27%</td><td class="r">98.74%</td><td class="r">0.14</td><td class="r">94.6%</td></tr>
-<tr><td>3 · C, 70 g</td><td class="r">98.17%</td><td class="r">98.89%</td><td class="r">0.15</td><td class="r">98.8%</td></tr>
-<tr><td>4 · D, 180 g</td><td class="r">97.96%</td><td class="r">99.26%</td><td class="r">0.21</td><td class="r">100.0%</td></tr>
-<tr style="font-weight:600"><td>Whole shelf</td><td class="r">98.31%</td><td class="r">98.56%</td><td class="r">0.14</td><td class="r">91.4%</td></tr>
+<tr><td>3 · C, 70 g</td><td class="r"><span class="bad">98.17%, fail</span></td><td class="r">98.89%</td><td class="r">0.15</td><td class="r">98.8%</td></tr>
+<tr><td>4 · D, 180 g</td><td class="r"><span class="bad">97.96%, fail</span></td><td class="r">99.24%</td><td class="r">0.21</td><td class="r">100.0%</td></tr>
+<tr style="font-weight:600"><td>Whole shelf</td><td class="r">98.31%</td><td class="r">98.55%</td><td class="r">0.14</td><td class="r">91.4%</td></tr>
 </table>
-<p class="lead" style="margin-top:48px;width:1600px">Slot 1 misses because a 180 g box dropped among 30 g boxes reads as six of them. The shelf as a whole passes; slot 1 alone does not.</p>
-<p class="foot">1,000 shelf‑days on test seeds; about 250 misplacements into each slot. Misplacement rate (1 per shelf per day) is an assumption.</p>
-<aside>Whole-shelf 95% intervals: single-box events 98.21 to 98.40%; quantity 98.32 to 98.79%; misplacements caught 89.5 to 93.0%. Layout advice: keep products whose weights are near whole multiples of each other out of neighbouring slots.</aside>
+<p class="lead" style="margin-top:48px;width:1600px">Slot 1 misses because a 180 g box dropped among 30 g boxes reads as six of them. Slots 3 and 4 probably miss because heavier boxes spread more in grams, so a resting hand fits a box count more often (not yet traced).</p>
+<p class="foot">Fail = the 95% CI bound misses the target (lower bounds: slot 3 97.96%, slot 4 97.74%, slot 1 quantity 96.54%). 1,000 shelf‑days on test seeds.</p>
+<aside>Whole-shelf 95% intervals: single-box events 98.21 to 98.40%; quantity 98.31 to 98.78%; misplacements caught 89.5 to 93.0%. An earlier version of this slide said only slot 1 fails; slots 3 and 4 fail too. Layout advice stands: keep products whose weights are near whole multiples of each other out of neighbouring slots.</aside>
+</section>
+<section id="multiday" class="withfoot">
+<p class="eyebrow">Five days in a row, no recount</p>
+<h2>Without a daily tidy‑up, weight alone drifts to 84% by day 5</h2>
+<img src="../results/figures/deck_multiday.png" alt="Line chart over five days of quantity shown correctly. Weight only with half the misplaced boxes left on the shelf falls from 98.1% to 84.2%. Weight plus camera on the same shelves goes from 99.0% to 97.4%. Weight only when every misplaced box is taken back stays at 98.8%. One slot with no misplacements stays at 99.5%. Target line at 98%." style="width:1500px;height:478px;object-fit:contain;margin-top:32px" class="fig">
+<p class="note" style="margin-top:32px;font-size:30px;width:1640px">Every earlier result starts each day from the true count. Over days, misplaced boxes nobody takes back pile up; the 30 g slot falls to 69% because a 180 g box reads as six. Take them back, or add a camera, and the count holds.</p>
+<p class="foot">200 four‑slot shelves per line, 5 × 12 h opening days from one calibration, test seeds 1,400,000+. Nights left out. Nobody acts on alerts.</p>
+<aside>Added after the adversarial review found that every simulated day began from a perfect state, which is a daily recount and tidy-up the kit is meant to save. Half of misplaced boxes being taken back eventually is an assumption. A modelled staff response to alerts would sit between the blue and orange lines.</aside>
 </section>
 <section id="scenarios" class="alt withfoot">
 <p class="eyebrow">Scripted tests</p>
@@ -228,31 +237,38 @@ body.notes section.on aside { display: block; position: absolute; left: 0; right
 <aside>Scenario 8, swapping a box for one of equal weight in one motion, is invisible to any weight-only system; it passes because the expected outcome is "no event". Scenario 14, a 60 g product added to a 30 g slot, is counted as +2 boxes; the setup check warns about this pair in advance.</aside>
 </section>
 <section id="sweeps" class="withfoot">
-<p class="eyebrow">Stress test: 22 changed conditions, 1,000 days each</p>
-<h2>15 still pass; seven break a target, mostly through noise or weight spread</h2>
-<div class="row" style="margin-top:48px;gap:56px;align-items:flex-start">
-<div class="col" style="width:520px;gap:16px">
-<h3>Still passes all four</h3>
+<p class="eyebrow">Stress test: 29 changed conditions, 1,000 days each</p>
+<h2>17 still pass; 12 break a target, five of them hand, traffic and delivery assumptions</h2>
+<div class="row" style="margin-top:40px;gap:56px;align-items:flex-start">
+<div class="col" style="width:470px;gap:12px">
+<h3>Still passes (delay inside the kit)</h3>
 <p class="small">Extra noise up to 3 g</p>
 <p class="small">Box weight spread 0.5–3%</p>
-<p class="small">10 g and 500 g boxes</p>
+<p class="small">10 g boxes; 500 g boxes*</p>
 <p class="small">Stock of 10 or 50 boxes</p>
 <p class="small">Temperature ramp, or constant</p>
-<p class="small">1 kg load cell; 3.3 V supply (option B)</p>
+<p class="small">1 kg load cell; 3.3 V supply</p>
+<p class="small">Delivery lots differing by 0.5%</p>
+<p class="small">Hands touching the plate 80% of the time</p>
 </div>
-<table style="flex:1">
-<tr><th>Condition</th><th>Target missed</th><th class="r">Result</th></tr>
-<tr><td>Extra noise 5 g</td><td>delay; single‑box</td><td class="r">3.26 s; 98.00%</td></tr>
+<table style="flex:1;font-size:22px">
+<tr><th>Condition</th><th>Target missed</th><th class="r">Result (CI bound)</th></tr>
+<tr><td>Extra noise 5 g</td><td>delay; single‑box</td><td class="r">3.26 s; 98.00% (97.78)</td></tr>
 <tr><td>Weight spread 5%</td><td>quantity right</td><td class="r">97.94%</td></tr>
-<tr><td>100 g boxes</td><td>single‑box</td><td class="r">98.09%</td></tr>
+<tr><td>100 g boxes</td><td>single‑box</td><td class="r">98.09% (97.88)</td></tr>
 <tr><td>300 g boxes</td><td>single‑box</td><td class="r">97.91%</td></tr>
-<tr><td>Stock of 100</td><td>quantity right</td><td class="r">98.27%</td></tr>
-<tr><td>Slow‑drifting noise</td><td>delay</td><td class="r">2.96 s</td></tr>
+<tr><td>Stock of 100</td><td>quantity right</td><td class="r">98.27% (97.60)</td></tr>
+<tr><td>Slow‑drifting noise</td><td>delay</td><td class="r">2.96 s (3.03)</td></tr>
 <tr><td>80 readings / s</td><td>delay</td><td class="r">3.98 s</td></tr>
+<tr><td><b>Delivery lots differ by 1%</b></td><td>quantity right</td><td class="r">98.24% (97.81)</td></tr>
+<tr><td><b>Delivery lots differ by 2%</b></td><td>quantity; false alerts</td><td class="r">91.7%; 0.99 (1.05)</td></tr>
+<tr><td><b>Hands rest up to 8 s</b></td><td>single‑box</td><td class="r">93.64%</td></tr>
+<tr><td><b>Hands always touch</b></td><td>single‑box</td><td class="r">98.13% (97.92)</td></tr>
+<tr><td><b>60 actions per slot‑day</b></td><td>single‑box</td><td class="r">97.29%</td></tr>
 </table>
 </div>
-<p class="foot">Pass = the 95% CI bound meets the target, so results just under 98% or just over 2.96 s fail. 80 readings/s used thresholds tuned at 10/s.</p>
-<aside>The noise level of a real shelf is the most important number to measure: at 5 g of extra noise both accuracy and delay fail. Large stock fails because the total-weight cross-check stops being trustworthy beyond about 36 boxes at 2% spread, so a count error cannot be corrected automatically.</aside>
+<p class="foot">Pass = the 95% CI bound meets the target. On screen every condition misses the delay. *500 g runs with 8 boxes (capacity cap). Bold: added after the review.</p>
+<aside>The noise level of a real shelf, how long hands rest on the plate, and how much boxes from different deliveries differ in weight are the numbers to measure first. Large stock fails because the total-weight cross-check stops being trustworthy beyond about 36 boxes at 2% spread. 80 readings per second used thresholds tuned at 10 per second. An earlier version of this slide said most failures came through noise or weight spread, and that results just over 2.96 s fail; both were wrong.</aside>
 </section>
 <section id="absrange" class="withfoot">
 <p class="eyebrow">The safety net has a range</p>
@@ -260,7 +276,7 @@ body.notes section.on aside { display: block; position: absolute; left: 0; right
 <div class="row" style="margin-top:40px;gap:48px;align-items:center">
 <img src="../results/figures/deck_abs_heat.png" alt="Heat map of how often the total-weight count is right, by weight spread 0.5 to 5% and 1 to 133 boxes on the plate. Left of an orange staircase, the Steiner-MacKay bound, it is right 94 to 100% of the time; beyond it accuracy falls as low as 28%." style="width:1080px;height:478px;object-fit:contain" class="fig">
 <div class="col" style="flex:1;gap:28px">
-<p class="lead">Left of the orange line the total weight confirms the count.</p>
+<p class="lead">Left of the orange line the total weight usually confirms the count; near the line, 94–100% of the time.</p>
 <p class="note" style="font-size:30px">2% spread: up to 36 boxes. 5% spread: only 10.</p>
 <p class="note" style="font-size:30px">Past that, a counting mistake can only be fixed by a hand recount.</p>
 </div>
@@ -277,67 +293,88 @@ body.notes section.on aside { display: block; position: absolute; left: 0; right
 <div class="card in" style="--i:2"><p class="tag">Multiples</p><h3>One 180 g box = six 30 g boxes</h3><p>A large box put in a small‑box slot reads as “+6”. On the test shelf this is the main silent misplacement.</p></div>
 </div>
 <p class="lead" style="margin-top:56px;width:1600px">The spec’s look‑alike rule stops at 3 boxes. We added a second setup check for any multiple the counter would accept, which flags this shelf’s 180 g / 30 g pair.</p>
-<p class="foot">These need the planned camera (stubbed in the code) or a shelf plan that keeps such products apart.</p>
+<p class="foot">These need a camera (the added study, next section) or a shelf plan that keeps such products apart.</p>
 <aside>Practical rule for the pilot pharmacy: do not put a product next to another whose weight is close to a whole multiple of it, or accept that misplacements between those two slots go unseen.</aside>
 </section>
 <section id="camera" class="alt withfoot" data-transition="fade">
 <p class="eyebrow">Added study · camera, weight, or both</p>
 <h2>A camera alone counts worse; added to weight, it catches wrong boxes</h2>
-<img src="../results/figures/deck_camera_compare.png" alt="Four bar panels comparing weight only, camera only with half the boxes in view, camera only with every box in view, and weight plus camera. Quantity shown correctly: 98.5%, 32.1%, 93.7%, 98.9%. Count right at end of day: 98.0%, 22.6%, 94.1%, 98.5%. Wrong-product boxes caught: 91.3%, 81.6%, 84.9%, 99.9%. False alerts per slot per day: 0.12, 1.35, 0.97, 0.13." style="width:1664px;height:416px;object-fit:contain;margin-top:40px" class="fig">
+<img src="../results/figures/deck_camera_compare.png" alt="Four bar panels comparing weight only, camera only with half the boxes in view, camera only with every box in view, and weight plus camera. Quantity shown correctly: 98.5%, 31.6%, 92.7%, 99.2%. Count right at end of day: 98.0%, 22.7%, 92.4%, 99.3%. Wrong-product boxes caught: 91.1%, 84.1%, 85.1%, 100.0%. False alerts per slot per day: 0.12, 1.32, 0.92, 0.12." style="width:1664px;height:416px;object-fit:contain;margin-top:40px" class="fig">
 <p class="note" style="margin-top:40px;font-size:30px;width:1600px">Same 1,000 simulated 4‑slot days. Weight + camera keeps weight’s speed and false‑alert rate and catches almost every wrong box. A camera alone loses boxes hidden in a hand and cannot count boxes it cannot see.</p>
 <p class="foot">Camera accuracy is assumed (90% of moving boxes visible, 95% named right) and swept; no camera has been tested. Indicative parts, not quotes: ESP32‑S3 camera board ₱964, ESP32‑CAM ₱330–750.</p>
-<aside>Test seeds 1,200,000 to 1,200,999. With the poorest camera in the sweep (60% visible, 80% named right) the fused count is about as good as weight alone, so a cheap camera does not hurt, but it only pays off for catching wrong products. Gains in quantity shown correctly (98.5% to 98.9%) are small and their confidence intervals overlap; the misplacement gain (91% to 99.9%) is large.</aside>
+<aside>Test seeds 1,200,000 to 1,200,999. The gain in quantity shown correctly is small (98.5% to 99.2%); the misplacement gain (91% to almost 100%) is large. A per-shelf cost is not computed: the ESP32 board and the device that would run product recognition are not priced, and the listings use mixed currencies.</aside>
+</section>
+<section id="camctl" class="withfoot">
+<p class="eyebrow">Added study · where the camera’s help comes from</p>
+<h2>The camera’s help does not come from recognising products</h2>
+<img src="../results/figures/deck_camera_controls.png" alt="Two bar panels. Quantity shown correctly: weight plus full camera 99.2%; camera that sees hands only 99.0%; camera that recognises no products 99.2%; camera worse than the fusion assumes 98.9%; weight only 98.5%; camera only with every box in view and 10 s snapshots 96.9%. Wrong-product boxes caught: 100.0%, 99.8%, 99.8%, 99.9%, 91.1%, 83.4%." style="width:1600px;height:420px;object-fit:contain;margin-top:40px" class="fig">
+<p class="note" style="margin-top:40px;font-size:30px;width:1640px">A camera that names no products does as well, and one that only reports a hand gets most of the gain. A hand seen with no boxes makes “one 180 g box” likelier than “six 30 g boxes”, and shelf snapshots settle doubtful counts.</p>
+<p class="foot">Control runs on the same 1,000 test days. “Worse than assumed”: 60% of boxes seen, 80% named right, 10% phantoms, while the fusion expects the nominal camera.</p>
+<aside>Added after the adversarial review: the earlier version credited product recognition. The gain rests on the assumed camera model (how often it misses boxes, invents phantoms, takes snapshots), so a real camera's rates decide how much survives. A cheaper camera that detects hands and counts visible boxes may be enough for counting; recognition still matters for naming a misplaced product and reading expiry dates.</aside>
 </section>
 <section id="blindcam" class="withfoot">
 <p class="eyebrow">Added study · where the camera earns its place</p>
-<h2>Look‑alikes and whole multiples: weight is blind, the camera is not</h2>
-<img src="../results/figures/deck_blind_spots.png" alt="Grouped bars, 200 runs each, share handled correctly by weight only, camera only, and weight plus camera: look-alike 30.3 g box in the 30 g slot 0%, 80%, 76%; 60 g box in the 30 g slot 2%, 84%, 84%; 180 g box in the 30 g slot 18%, 80%, 94%; 30 g box swapped for a 30.3 g look-alike 0%, 68%, 64%; hand rests 4 s while a box is taken 100%, 80%, 100%; hand presses 400 g for 5 s 100%, 97%, 100%." style="width:1400px;height:524px;object-fit:contain;margin-top:40px" class="fig">
-<p class="foot">“Handled” = the wrong box is flagged and the count stays right; for hands, the count stays right with no false alert. Misses are boxes the camera did not see or misnamed.</p>
-<aside>The last two rows are controls: weight already handles resting hands and presses, and the fusion keeps that. A camera on its own is fooled more often by hands because it can miss or misread the box in the hand.</aside>
+<h2>Whole multiples: weight is blind, the camera catches most; look‑alikes stay hard</h2>
+<img src="../results/figures/deck_blind_spots.png" alt="Grouped bars, 200 runs each, share handled correctly by weight only, camera only, and weight plus camera: look-alike 30.3 g box in the 30 g slot 0%, 54%, 54%; 60 g box 2%, 84%, 89%; 180 g box 18%, 80%, 99%; swap for a look-alike 0%, 28%, 28%; heavy steady hand rests 4 s while a box is taken 100%, 60%, 100%; hand presses 400 g, nothing taken 100%, 97%, 100%; two 60 g boxes together 2%, 92%, 64%." style="width:1400px;height:495px;object-fit:contain;margin-top:40px" class="fig">
+<p class="foot">“Handled” = the wrong box is flagged and the count stays right; for hands, the count stays right with no false alert. Look‑alike packages are assumed told apart only 70% of the time.</p>
+<aside>The two hand rows are controls: weight already handles them, and the fusion keeps that. An earlier version showed look-alikes caught about 80% of the time, because the simulated camera told near-identical packages apart as easily as any others; with a lower, still assumed, rate it is about half. Two 60 g boxes put in together are harder for the fusion than for the camera alone.</aside>
 </section>
 <section id="dates" class="alt withfoot">
-<p class="eyebrow">Added study · expiry dates</p>
-<h2>Expiry dates: staff keying them in at restock does most of the work</h2>
-<img src="../results/figures/deck_dates.png" alt="Two bar panels by method. Boxes with the right expiry date: weight with no date entry 50.7%, dates keyed at restock 93.3%, plus staff checking returns 93.3%, weight plus camera reading dates 94.7%, plus staff checking returns 94.7%, camera only reading dates 84.5%. Earliest expiry shown right: 44.5%, 79.7%, 80.4%, 84.0%, 84.5%, 80.3%." style="width:1500px;height:432px;object-fit:contain;margin-top:32px" class="fig">
-<p class="note" style="margin-top:32px;font-size:30px;width:1600px">A scale cannot tell which box was taken, so the kit assumes the oldest went out and the last one taken came back. Checking returned boxes adds little because returns are rare.</p>
-<p class="foot">Assumed: customers take the oldest box 70% of the time; staff key in the date at 90% of restocks; 15% of deliveries expire earlier than stock already on the shelf.</p>
-<aside>Hourly checks over 4,000 slot-days. "Earliest expiry shown right" is what a near-expiry alert would rely on. The camera reading printed dates is assumed to succeed half the time on a box it sees.</aside>
+<p class="eyebrow">Added study · expiry dates over five days</p>
+<h2>Typing dates at install and restock keeps 96% of boxes right</h2>
+<img src="../results/figures/deck_dates.png" alt="Two bar panels for day 5, with day 1 marked. Boxes with the right expiry date: no date entry 0.1%, dates keyed at install and restock 95.9%, plus staff checking returns 96.1%, weight plus camera reading dates 96.7%, plus staff checking returns 96.7%, camera only 74.3%. Earliest expiry right with no unknown boxes: 0.1%, 79.9%, 82.0%, 84.6%, 85.8%, 75.2%." style="width:1500px;height:404px;object-fit:contain;margin-top:32px" class="fig">
+<p class="note" style="margin-top:32px;font-size:30px;width:1640px">With no date entry the kit knows nothing. The earliest expiry is right 80–86% of the time, short of the proposed 90%. A camera reading printed dates adds about a point.</p>
+<p class="foot">Assumed: customers take the oldest box 70% of the time; staff key the date at 90% of restocks; 15% of deliveries expire earlier than stock on the shelf.</p>
+<aside>Corrected after the adversarial review. The earlier slide gave the date ledger every true date each morning, so its "no date entry" figure of 51% was an artifact, and boxes of unknown date never left the ledger. Now the ledger starts from what staff typed at installation, unknown dates leave first in first out, and results cover five days, with confidence intervals over slots.</aside>
+</section>
+<section id="review" class="alt withfoot">
+<p class="eyebrow">Adversarial review, 18 December 2026</p>
+<h2>Three reviewers tried to break the study; four findings changed the conclusions</h2>
+<div class="row" style="margin-top:56px">
+<div class="card in" style="--i:0"><p class="tag">Critical</p><h3>Every day started perfect</h3><p>True count, fresh calibration, tidy plate. Over five days weight alone drifts to 84%.</p></div>
+<div class="card in" style="--i:1"><p class="tag">Critical</p><h3>Delay was timed inside the kit</h3><p>On screen it is 3.54 s: a fail. Multi‑box restocks take about 6.8 s.</p></div>
+<div class="card in" style="--i:2"><p class="tag">Critical</p><h3>Dates were given the answer</h3><p>The ledger started each day knowing every date. Fixed and re‑run over five days.</p></div>
+<div class="card in" style="--i:3"><p class="tag">Critical</p><h3>Not product recognition</h3><p>A camera that names nothing does as well. The gain is the fusion model and snapshots.</p></div>
+</div>
+<p class="lead" style="margin-top:48px;width:1640px">Also fixed: per‑slot verdicts, new sweeps (delivery lot weights, hand dwell), 4 counting‑logic bugs around manual recounts, and firmware input checks.</p>
+<p class="foot">Every finding was checked on tuning or fresh seeds, then the whole test set was run again. Full list: results/REPORT.md section 11.</p>
+<aside>The reviewers worked independently: methods and statistics; the counting code and firmware; the camera study and the deck's claims. 21 findings in all. Thresholds were not re-tuned; two settings were added (glitch filtering and a slot-busy alert) and the whole test set re-run.</aside>
 </section>
 <section id="limits" class="dark withfoot">
 <p class="eyebrow">Read the results with this in mind</p>
-<h2>A passing simulation shows the design is plausible, not that it works in a pharmacy</h2>
+<h2>The kit passes only under conditions a pharmacy may not meet</h2>
 <div class="row roomy" style="margin-top:64px;gap:48px">
 <div class="col" style="flex:1">
-<h3>Still assumptions</h3>
-<p class="small">How hands touch the plate: the biggest driver of errors</p>
-<p class="small">Customer traffic, bumps, presses, misplacement rate</p>
-<p class="small">Real box weights and their spread</p>
-<p class="small">Mechanical noise of a real shelf</p>
-<p class="small">Camera accuracy: no camera has been tested</p>
+<h3>The pass assumes</h3>
+<p class="small">A daily recount and tidy‑up, or staff who act on alerts</p>
+<p class="small">Products near 30 g (70 g and 180 g slots miss)</p>
+<p class="small">Boxes from every delivery weigh like the calibration boxes</p>
+<p class="small">The assumed hand behaviour and traffic</p>
+<p class="small">A delay target measured inside the kit, not on screen</p>
 </div>
 <div class="col" style="flex:1">
 <h3>Not yet run</h3>
 <p class="small">The firmware on a real ESP32, or in Wokwi</p>
-<p class="small">Any bench test with a real load cell</p>
+<p class="small">Any bench test with a real load cell or camera</p>
 <p class="small">Opened boxes and loose tablets</p>
 <p class="small">The time study of manual vs assisted counting</p>
 </div>
 </div>
-<p class="foot">All parameters and their source tags are listed in the report, section 8.</p>
-<aside>The firmware compiles against the shared core with host stubs, and the Wokwi diagram and scenarios are written, but neither was executed on this build machine.</aside>
+<p class="foot">All parameters and their source tags: report section 12. Every review finding and what was done: section 11.</p>
+<aside>The firmware builds for the ESP32 with PlatformIO and compiles against the shared core, and the Wokwi diagram and scenarios are written, but neither has been run on a board. Camera accuracy, box weights, hand behaviour and traffic are all assumptions until measured.</aside>
 </section>
 <section id="next" class="withfoot">
 <p class="eyebrow">Next steps</p>
 <h2>Replace each assumption with a measurement, then rerun</h2>
 <div class="row" style="margin-top:56px">
-<div class="card in" style="--i:0"><p class="tag">Bench</p><h3>Weigh and log</h3><p>Weigh 25+ boxes of each product. Log an empty and a loaded load cell for 8 h with a sensor on the cell body. Measure E+ and K.</p></div>
-<div class="card in" style="--i:1"><p class="tag">Survey</p><h3>Watch real shelves</h3><p>Film a day at a pharmacy shelf: how often hands touch the plate, how hard, how long. Count customer actions per slot.</p></div>
-<div class="card in" style="--i:2"><p class="tag">Compare</p><h3>Same actions, both worlds</h3><p>Script the same actions on the bench and in the simulator. Compare event by event.</p></div>
+<div class="card in" style="--i:0"><p class="tag">Bench</p><h3>Weigh and log</h3><p>Weigh 25+ boxes of each product from at least three deliveries. Log an empty and a loaded cell for 8 h.</p></div>
+<div class="card in" style="--i:1"><p class="tag">Survey</p><h3>Watch real shelves</h3><p>Film a day at a pharmacy shelf: how hands touch the plate, how long, how often boxes land in the wrong slot.</p></div>
+<div class="card in" style="--i:2"><p class="tag">Fix the delay</p><h3>Push to the screen</h3><p>Send updates to the page instead of polling, or tune a shorter window on tuning data and test it again.</p></div>
 <div class="card in" style="--i:3"><p class="tag">IE evaluation</p><h3>Time it</h3><p>Time manual counting against system‑assisted counting, both checked against a verified true count.</p></div>
 </div>
 <p class="lead" style="margin-top:56px;width:1600px">Updating a value in the config file and running one command regenerates every result, chart and the written report.</p>
-<p class="foot">Questions for the adviser: are 98% and 3 s the right targets? Which ESP32 board and HX711 module will be bought?</p>
-<aside>Command: python run.py reproduce, after editing config/params.yaml and changing each replaced value's tag from ASSUMPTION to MEASURED.</aside>
+<p class="foot">Questions for the adviser: does the 3 s target apply on screen? Is a daily recount acceptable? Which ESP32 board and HX711 module?</p>
+<aside>Command: python run.py reproduce, after editing config/params.yaml and changing each replaced value's tag from ASSUMPTION to MEASURED. A conservative calibration spread (an upper confidence bound on box-weight spread) is a candidate fix for unlucky calibrations, not yet tested.</aside>
 </section>
 <section id="tryit" class="dark withfoot">
 <p class="eyebrow">See it yourself</p>
@@ -345,7 +382,7 @@ body.notes section.on aside { display: block; position: absolute; left: 0; right
 <div class="row roomy" style="margin-top:64px;gap:40px">
 <div class="col" style="flex:1"><p class="pill" style="align-self:flex-start">No install</p><h3>Replay a whole day</h3><p class="small">Open viewer/sim_viewer.html in any browser, offline. Boxes on each plate, the true count beside the kit’s count, and a button that jumps to every moment the kit was wrong.</p></div>
 <div class="col" style="flex:1"><p class="pill" style="align-self:flex-start">Python only</p><h3>Run the live shelf</h3><p class="small">python run.py dashboard opens four slots running in your browser. Take boxes, press a hand on the plate, move a box to the wrong slot, unplug a sensor, and watch the alerts.</p></div>
-<div class="col" style="flex:1"><p class="pill" style="align-self:flex-start">Needs g++</p><h3>Re‑run everything</h3><p class="small">python run.py quick for a 100‑day check, python run.py camera for the camera study, or python run.py reproduce for everything. Tests: python run.py test.</p></div>
+<div class="col" style="flex:1"><p class="pill" style="align-self:flex-start">Needs g++</p><h3>Re‑run everything</h3><p class="small">python run.py quick for a 100‑day check, python run.py camera for the camera study, python run.py multiday for five days in a row, or python run.py reproduce for everything. Tests: python run.py test.</p></div>
 </div>
 <p class="foot">All in the smartshelf folder of the project repository. Setup steps: README.md.</p>
 <aside>The dashboard page is the same one the ESP32 will serve; only the source of the readings changes.</aside>

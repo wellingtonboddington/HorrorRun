@@ -63,6 +63,11 @@
     0.0,
     0.0,
     0.003688879454113935
+   ],
+   "SLOT_BUSY": [
+    0.0,
+    0.0,
+    0.003688879454113935
    ]
   },
   "true_alerts_by_type": {
@@ -71,12 +76,23 @@
    "POSSIBLE_MISPLACE": 0,
    "RECOUNT_NEEDED": 0,
    "SENSOR_FAULT": 0,
-   "OVERLOAD": 0
+   "OVERLOAD": 0,
+   "SLOT_BUSY": 0
   },
   "delay_p95_single": [
    2.9299815210226368,
    2.9281622810085537,
    2.9316652404959314
+  ],
+  "delay_p95_display": [
+   3.5353896595308507,
+   3.5307506028012217,
+   3.5408925082007516
+  ],
+  "delay_p95_all": [
+   6.828609235360818,
+   6.8159624823820195,
+   6.83514478791767
   ],
   "delay_median_single": 2.8300549205523566,
   "misplace": [
@@ -94,9 +110,10 @@
    "single_k_correct>=98%": true,
    "time_correct>=98%": true,
    "delay_p95<3s": true,
-   "false_alerts<1/day": 1.0
+   "false_alerts<1/day": 1.0,
+   "delay_p95<3s on screen": false
   },
-  "seconds": 43.33581256866455,
+  "seconds": 43.302738904953,
   "seeds": [
    1000000,
    1000999

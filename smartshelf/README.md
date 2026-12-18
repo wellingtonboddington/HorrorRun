@@ -5,11 +5,22 @@ existing shelves, count boxes by weight, and show quantity, status and alerts on
 implements spec v2: a physics-based simulator, the counting logic (Python reference + identical C++ core for the
 ESP32), tests, Monte Carlo experiments, ESP32 firmware with a Wokwi diagram, and a live dashboard.
 
-**The spec:** [`SPEC.md`](SPEC.md) (v3: v2 plus visual sensors and expiry dates).
+**The spec:** [`SPEC.md`](SPEC.md) (v3.1: v2 plus visual sensors and expiry dates, corrected after an adversarial review).
 
-**Results so far:** see [`results/REPORT.md`](results/REPORT.md). Under the nominal (assumed) condition, all four
-pass targets are met on 1,000 test days, and the same holds with 4 slots and misplacements. The report also lists
-what fails and what is still an assumption.
+**Results so far** (full detail in [`results/REPORT.md`](results/REPORT.md); revised after an adversarial review on
+2026-12-18):
+
+* **One slot, one day from a clean start** (1,000 test days, assumed conditions): single-box accuracy, quantity shown
+  correctly and false alerts **pass**. The update delay passes inside the counting logic (p95 2.93 s) but **fails on the
+  dashboard screen** (3.53 s), because the page polls every 0.7 s.
+* **Four slots with misplacements:** the pooled numbers pass, but **3 of the 4 slots fail on their own** (the 30 g slot
+  on quantity shown, the 70 g and 180 g slots on single-box accuracy).
+* **Five days in a row without a recount:** weight alone falls from 98 % to **84 %** quantity correct, because misplaced
+  boxes that nobody takes back pile up (a 180 g box in the 30 g slot reads as six 30 g boxes). With every misplaced box
+  taken back it stays near 99 %; weight + camera holds 97 %.
+* So the pass is **conditional**: a daily recount and tidy-up (or acting on alerts), products near 30 g, the assumed hand
+  behaviour, and boxes from every delivery weighing like the calibration boxes. The report lists what fails and what is
+  still an assumption.
 
 ---
 
@@ -28,7 +39,7 @@ Use **Play**, the speed buttons, the time slider, and **"Next time the kit was w
 
 ## The presentation
 
-* **Online deck** (16 slides, can be downloaded as PowerPoint or PDF from its menu): https://claude.ai/artifact/4VkGFWDn8eSpkSs3PBv8SX
+* **Online deck** (can be downloaded as PowerPoint or PDF from its menu): https://claude.ai/artifact/4VkGFWDn8eSpkSs3PBv8SX
 * **Offline copy:** open `presentation/slides.html` (arrow keys to move, `N` for speaker notes, `F` for full screen).
   Its source is `presentation/deck/`; rebuild with `python presentation/build_offline.py`.
 * **30-second clip** of the simulation with captions: `presentation/simulation_clip_30s.mp4` (re-record with
@@ -39,16 +50,25 @@ Use **Play**, the speed buttons, the time slider, and **"Next time the kit was w
 
 Added after the main study: a simulated camera (every accuracy number assumed and swept), compared with weight alone and
 with weight + camera fused, on the same 1,000 simulated 4-slot days; plus an expiry-date ledger where staff key in the
-date at restock. Results: `results/REPORT.md` sections 8-9. Short version, under the assumed camera quality:
+date at restock. Results: `results/REPORT.md` sections 5, 9 and 10. Short version, under the assumed camera quality:
 
-* **Weight + camera** keeps weight's accuracy and delay, and catches 99.9 % of wrong-product boxes (weight alone 91 %),
-  including look-alikes and whole multiples that weight cannot see.
-* **Camera alone** is much worse at counting (it cannot count boxes it cannot see, and loses boxes hidden in a hand).
-* **Dates:** keying in the expiry date at restock is what matters (51 % -> 93 % of boxes with the right date); a camera
-  reading printed dates adds about 1.4 points.
-* Indicative part prices (not quotes) with links: `config/costs.yaml`.
+* **Weight + camera** keeps weight's accuracy and delay, and catches nearly all wrong-product boxes (weight alone 91 %),
+  including whole multiples that weight cannot see. Look-alike packages are still a weak spot (about half caught).
+* **The help does not come from recognising products:** a camera that recognises nothing, or even one that only reports
+  hand visits, gives almost the same result (control runs in section 9). It comes from how the fusion weighs
+  explanations (a hand seen with no boxes makes "one 180 g box" likelier than "six 30 g boxes") and from shelf
+  snapshots, so it rests on the assumed camera model.
+* **Camera alone** is much worse at counting (it cannot count boxes it cannot see, and loses boxes hidden in a hand);
+  with every box in view and frequent snapshots it gets closer (about 97 %).
+* **Dates, over five days:** typing the dates at installation and at restock keeps about 96 % of boxes right; a camera
+  reading printed dates adds about a point. With no date entry the ledger knows nothing (an earlier 51 % figure came from
+  giving the ledger the true dates each morning, and is withdrawn). The earliest expiry is right 80-86 % of the time,
+  below the proposed 90 %.
+* Indicative part prices (not quotes) with links: `config/costs.yaml`. A per-shelf total is not computed (two parts are
+  unpriced, and the listings use mixed currencies).
 
-Rerun: `python run.py camera` (100 days) or `python run.py camera --full` (1,000 days, about 20 minutes on 4 cores).
+Rerun: `python run.py camera` (100 days) or `python run.py camera --full` (1,000 days, about 20 minutes on 4 cores);
+`python run.py multiday` (40 shelves × 5 days) or `python run.py multiday --full` (200 shelves, about 7 minutes).
 
 ## Run it on your computer
 

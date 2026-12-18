@@ -2,12 +2,12 @@
 <p class="eyebrow">Next steps</p>
 <h2>Replace each assumption with a measurement, then rerun</h2>
 <div class="row" style="margin-top:56px">
-<div class="card in" style="--i:0"><p class="tag">Bench</p><h3>Weigh and log</h3><p>Weigh 25+ boxes of each product. Log an empty and a loaded load cell for 8 h with a sensor on the cell body. Measure E+ and K.</p></div>
-<div class="card in" style="--i:1"><p class="tag">Survey</p><h3>Watch real shelves</h3><p>Film a day at a pharmacy shelf: how often hands touch the plate, how hard, how long. Count customer actions per slot.</p></div>
-<div class="card in" style="--i:2"><p class="tag">Compare</p><h3>Same actions, both worlds</h3><p>Script the same actions on the bench and in the simulator. Compare event by event.</p></div>
+<div class="card in" style="--i:0"><p class="tag">Bench</p><h3>Weigh and log</h3><p>Weigh 25+ boxes of each product from at least three deliveries. Log an empty and a loaded cell for 8 h.</p></div>
+<div class="card in" style="--i:1"><p class="tag">Survey</p><h3>Watch real shelves</h3><p>Film a day at a pharmacy shelf: how hands touch the plate, how long, how often boxes land in the wrong slot.</p></div>
+<div class="card in" style="--i:2"><p class="tag">Fix the delay</p><h3>Push to the screen</h3><p>Send updates to the page instead of polling, or tune a shorter window on tuning data and test it again.</p></div>
 <div class="card in" style="--i:3"><p class="tag">IE evaluation</p><h3>Time it</h3><p>Time manual counting against system‑assisted counting, both checked against a verified true count.</p></div>
 </div>
 <p class="lead" style="margin-top:56px;width:1600px">Updating a value in the config file and running one command regenerates every result, chart and the written report.</p>
-<p class="foot">Questions for the adviser: are 98% and 3 s the right targets? Which ESP32 board and HX711 module will be bought?</p>
-<aside>Command: python run.py reproduce, after editing config/params.yaml and changing each replaced value's tag from ASSUMPTION to MEASURED.</aside>
+<p class="foot">Questions for the adviser: does the 3 s target apply on screen? Is a daily recount acceptable? Which ESP32 board and HX711 module?</p>
+<aside>Command: python run.py reproduce, after editing config/params.yaml and changing each replaced value's tag from ASSUMPTION to MEASURED. A conservative calibration spread (an upper confidence bound on box-weight spread) is a candidate fix for unlucky calibrations, not yet tested.</aside>
 </section>

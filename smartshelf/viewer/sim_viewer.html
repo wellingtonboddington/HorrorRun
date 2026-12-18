@@ -107,7 +107,7 @@ const KIND = { single: "customer took 1", multi: "customer took several", return
   press: "hand pressed / rested on plate", bump: "shelf bumped", misplace_out: "item taken to put elsewhere", misplace_in: "WRONG product put here",
   fix: "staff removed the wrong product" };
 const ALERT = { LOW_STOCK: ["warning", "!"], UNKNOWN_CHANGE: ["serious", "?"], POSSIBLE_MISPLACE: ["serious", "?"], RECOUNT_NEEDED: ["serious", "#"],
-  SENSOR_FAULT: ["critical", "x"], OVERLOAD: ["critical", "x"] };
+  SENSOR_FAULT: ["critical", "x"], OVERLOAD: ["critical", "x"], SLOT_BUSY: ["warning", "~"] };
 const T = DATA.duration_s;
 let t = 0, playing = false, speed = 120, last = null;
 

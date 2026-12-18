@@ -65,6 +65,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -73,12 +78,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 2,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9688585027112824,
      2.967977815613267,
      2.969856380706915
+    ],
+    "delay_p95_display": [
+     3.5882282638347194,
+     3.584363238522039,
+     3.591768600361616
+    ],
+    "delay_p95_all": [
+     6.899593415356502,
+     6.893679710490687,
+     6.903561380604515
     ],
     "delay_median_single": 2.9048738960282208,
     "misplace": [
@@ -96,9 +112,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 42.66900300979614,
+    "seconds": 42.4019501209259,
     "seeds": [
      1000000,
      1000999
@@ -171,6 +188,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -179,12 +201,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 2,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9447546344417788,
      2.9434241388858027,
      2.946076499290939
+    ],
+    "delay_p95_display": [
+     3.55522885551129,
+     3.550854705488434,
+     3.56038695137658
+    ],
+    "delay_p95_all": [
+     6.8534041943917146,
+     6.843203022770467,
+     6.859817794524133
     ],
     "delay_median_single": 2.863516458251979,
     "misplace": [
@@ -202,9 +235,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 44.00141477584839,
+    "seconds": 40.82760310173035,
     "seeds": [
      1000000,
      1000999
@@ -277,6 +311,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -285,12 +324,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.912157902767285,
      2.910186039414839,
      2.9147314627953165
+    ],
+    "delay_p95_display": [
+     3.5150987065736117,
+     3.5077523655748775,
+     3.521918979498062
+    ],
+    "delay_p95_all": [
+     6.796646359869919,
+     6.784437949194398,
+     6.8061368642083835
     ],
     "delay_median_single": 2.783204167243639,
     "misplace": [
@@ -308,9 +358,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 44.9884250164032,
+    "seconds": 40.787073612213135,
     "seeds": [
      1000000,
      1000999
@@ -383,6 +434,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -391,12 +447,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9068243208486817,
      2.902496916227392,
      2.9113022554229246
+    ],
+    "delay_p95_display": [
+     3.510223571688711,
+     3.501445325007997,
+     3.5172253375796174
+    ],
+    "delay_p95_all": [
+     6.780633941270571,
+     6.768067979399348,
+     6.7908764938183594
     ],
     "delay_median_single": 2.7448215090334998,
     "misplace": [
@@ -414,9 +481,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 41.68241882324219,
+    "seconds": 39.1421115398407,
     "seeds": [
      1000000,
      1000999
@@ -489,6 +557,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -497,12 +570,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      3.260613068196107,
      3.1977095107140485,
      3.3096740523578774
+    ],
+    "delay_p95_display": [
+     3.6154499154378663,
+     3.5717454042799255,
+     3.6904268510306166
+    ],
+    "delay_p95_all": [
+     6.76663742553319,
+     6.756179680451169,
+     6.77661579639971
     ],
     "delay_median_single": 2.688562205330527,
     "misplace": [
@@ -520,9 +604,10 @@
      "single_k_correct>=98%": false,
      "time_correct>=98%": true,
      "delay_p95<3s": false,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 43.68200063705444,
+    "seconds": 38.83004570007324,
     "seeds": [
      1000000,
      1000999
@@ -597,6 +682,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -605,12 +695,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.929875945871936,
      2.9281269497296307,
      2.9315646396607917
+    ],
+    "delay_p95_display": [
+     3.534975542131508,
+     3.5302945634993583,
+     3.54071127423772
+    ],
+    "delay_p95_all": [
+     6.828670854024949,
+     6.816127923222666,
+     6.8353370104086935
     ],
     "delay_median_single": 2.8299111025162347,
     "misplace": [
@@ -628,9 +729,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 45.667608976364136,
+    "seconds": 39.397692918777466,
     "seeds": [
      1000000,
      1000999
@@ -703,6 +805,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -711,12 +818,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.929875945871936,
      2.9281269497296307,
      2.9315646396607917
+    ],
+    "delay_p95_display": [
+     3.534975542131508,
+     3.5302945634993583,
+     3.54071127423772
+    ],
+    "delay_p95_all": [
+     6.828497313857042,
+     6.815836775636853,
+     6.835123515273153
     ],
     "delay_median_single": 2.8298727719648014,
     "misplace": [
@@ -734,9 +852,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 37.54702854156494,
+    "seconds": 38.844900608062744,
     "seeds": [
      1000000,
      1000999
@@ -809,6 +928,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -817,12 +941,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 13,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.930041195688864,
      2.928184522941592,
      2.9316660014810623
+    ],
+    "delay_p95_display": [
+     3.5354393617551736,
+     3.5309909125138246,
+     3.541160808865275
+    ],
+    "delay_p95_all": [
+     6.828743636160561,
+     6.8163987578082015,
+     6.835382308079716
     ],
     "delay_median_single": 2.829986763188572,
     "misplace": [
@@ -840,9 +975,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 40.018171072006226,
+    "seconds": 39.12814235687256,
     "seeds": [
      1000000,
      1000999
@@ -915,6 +1051,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -923,12 +1064,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 11,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9298011869694163,
      2.928066349544679,
      2.9314065281287185
+    ],
+    "delay_p95_display": [
+     3.53533160816063,
+     3.530397683392972,
+     3.540799012336426
+    ],
+    "delay_p95_all": [
+     6.828841340300642,
+     6.81667084154833,
+     6.835415092537005
     ],
     "delay_median_single": 2.8298555335304627,
     "misplace": [
@@ -946,9 +1098,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": false,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 39.387839555740356,
+    "seconds": 38.8610782623291,
     "seeds": [
      1000000,
      1000999
@@ -1023,6 +1176,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1031,12 +1189,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9368243692898433,
      2.9348839362719445,
      2.939086406317074
+    ],
+    "delay_p95_display": [
+     3.547557052681534,
+     3.541230907795068,
+     3.554228252809018
+    ],
+    "delay_p95_all": [
+     6.8367848327552565,
+     6.8303607450670825,
+     6.844355805424129
     ],
     "delay_median_single": 2.782344403456591,
     "misplace": [
@@ -1054,9 +1223,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 38.04557180404663,
+    "seconds": 40.16876816749573,
     "seeds": [
      1000000,
      1000999
@@ -1129,6 +1299,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1137,12 +1312,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 1,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9343458200990424,
      2.933102042778046,
      2.9355935325147584
+    ],
+    "delay_p95_display": [
+     3.549820712595376,
+     3.546627620196741,
+     3.5534375513529604
+    ],
+    "delay_p95_all": [
+     6.833638109676395,
+     6.825046002297313,
+     6.8422450019170356
     ],
     "delay_median_single": 2.86340073102474,
     "misplace": [
@@ -1160,9 +1346,10 @@
      "single_k_correct>=98%": false,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 36.80197095870972,
+    "seconds": 43.71080231666565,
     "seeds": [
      1000000,
      1000999
@@ -1235,6 +1422,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1243,12 +1435,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 2,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 99
+     "OVERLOAD": 99,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9495860327366246,
      2.9486145983755705,
      2.950682888424126
+    ],
+    "delay_p95_display": [
+     3.566508374358698,
+     3.5621300569109327,
+     3.5701390731200315
+    ],
+    "delay_p95_all": [
+     6.855380374448941,
+     6.850648912903125,
+     6.86114268527308
     ],
     "delay_median_single": 2.8812449610877593,
     "misplace": [
@@ -1266,9 +1469,10 @@
      "single_k_correct>=98%": false,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 38.35744881629944,
+    "seconds": 42.9814178943634,
     "seeds": [
      1000000,
      1000999
@@ -1341,6 +1545,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1349,12 +1558,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 181
+     "OVERLOAD": 181,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9584969755801467,
      2.9575704649687395,
      2.959831251306241
+    ],
+    "delay_p95_display": [
+     3.574106224560947,
+     3.5704058287239704,
+     3.5783329279354374
+    ],
+    "delay_p95_all": [
+     6.864648231289721,
+     6.85986035622409,
+     6.86947179166782
     ],
     "delay_median_single": 2.884904384151014,
     "misplace": [
@@ -1372,9 +1592,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 37.63595271110535,
+    "seconds": 43.80249309539795,
     "seeds": [
      1000000,
      1000999
@@ -1449,6 +1670,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1457,12 +1683,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 4,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.929550681607907,
      2.9278889735142,
      2.930915999218996
+    ],
+    "delay_p95_display": [
+     3.529926804534707,
+     3.525642021407857,
+     3.53531824703583
+    ],
+    "delay_p95_all": [
+     6.840653578952515,
+     6.832566735563887,
+     6.846506865975243
     ],
     "delay_median_single": 2.8277101584881166,
     "misplace": [
@@ -1480,9 +1717,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 37.767868995666504,
+    "seconds": 44.273393869400024,
     "seeds": [
      1000000,
      1000999
@@ -1555,6 +1793,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1563,12 +1806,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9318952142266426,
      2.930135413786047,
      2.9332579303554667
+    ],
+    "delay_p95_display": [
+     3.5370064916088957,
+     3.530491601786556,
+     3.542949565234059
+    ],
+    "delay_p95_all": [
+     6.424833129114993,
+     6.39173637139902,
+     6.457995873912296
     ],
     "delay_median_single": 2.833598600258483,
     "misplace": [
@@ -1586,9 +1840,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 37.81549906730652,
+    "seconds": 43.01495003700256,
     "seeds": [
      1000000,
      1000999
@@ -1661,6 +1916,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1669,12 +1929,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9314632355049755,
      2.9298168857058045,
      2.9335030321526574
+    ],
+    "delay_p95_display": [
+     3.5404169094054625,
+     3.535510724960713,
+     3.5457297732595854
+    ],
+    "delay_p95_all": [
+     2.930866060522021,
+     2.9294141018381197,
+     2.932545296933313
     ],
     "delay_median_single": 2.835601669841708,
     "misplace": [
@@ -1692,9 +1963,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": false,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 39.72582292556763,
+    "seconds": 46.6526575088501,
     "seeds": [
      1000000,
      1000999
@@ -1769,6 +2041,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1777,12 +2054,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.930041195688864,
      2.928184522941592,
      2.9316660014810623
+    ],
+    "delay_p95_display": [
+     3.5353896595308507,
+     3.5307506028012217,
+     3.5408925082007516
+    ],
+    "delay_p95_all": [
+     6.828597867007738,
+     6.8159624823820195,
+     6.83514478791767
     ],
     "delay_median_single": 2.8300549205523566,
     "misplace": [
@@ -1800,9 +2088,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 35.96672821044922,
+    "seconds": 42.90694332122803,
     "seeds": [
      1000000,
      1000999
@@ -1875,6 +2164,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1883,12 +2177,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9299332663524185,
      2.9281428294925718,
      2.931636193934537
+    ],
+    "delay_p95_display": [
+     3.5352050336599414,
+     3.530344457229243,
+     3.540799012336426
+    ],
+    "delay_p95_all": [
+     6.828499928623387,
+     6.815836775636853,
+     6.835123515273153
     ],
     "delay_median_single": 2.829986763188572,
     "misplace": [
@@ -1906,9 +2211,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 33.90112352371216,
+    "seconds": 76.96796107292175,
     "seeds": [
      1000000,
      1000999
@@ -1983,6 +2289,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -1991,12 +2302,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 1174
+     "OVERLOAD": 1174,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.929812213230252,
      2.928106995190319,
      2.9314399532258903
+    ],
+    "delay_p95_display": [
+     3.534492264474057,
+     3.5295854056502693,
+     3.53984243942935
+    ],
+    "delay_p95_all": [
+     6.828813992256983,
+     6.81678491459752,
+     6.8353370104086935
     ],
     "delay_median_single": 2.8301267291535623,
     "misplace": [
@@ -2014,9 +2336,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 33.768208742141724,
+    "seconds": 53.22139596939087,
     "seeds": [
      1000000,
      1000999
@@ -2091,6 +2414,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -2099,12 +2427,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9299332663524185,
      2.9281428294925718,
      2.9315646396607917
+    ],
+    "delay_p95_display": [
+     3.5347734639011614,
+     3.5299864743586866,
+     3.5403520971333164
+    ],
+    "delay_p95_all": [
+     6.828691826818703,
+     6.8159624823820195,
+     6.83514478791767
     ],
     "delay_median_single": 2.8297362909770527,
     "misplace": [
@@ -2122,9 +2461,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": true,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 34.698323011398315,
+    "seconds": 42.948134660720825,
     "seeds": [
      1000000,
      1000999
@@ -2199,6 +2539,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -2207,12 +2552,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      2.9576582015799886,
      2.9521280239350745,
      3.0248096148461627
+    ],
+    "delay_p95_display": [
+     3.583973184589274,
+     3.5759538072399604,
+     3.5949994353561876
+    ],
+    "delay_p95_all": [
+     6.879796137637641,
+     6.873897666169796,
+     6.886672062395519
     ],
     "delay_median_single": 2.848457601457085,
     "misplace": [
@@ -2230,9 +2586,10 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": false,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 34.78116536140442,
+    "seconds": 48.70322632789612,
     "seeds": [
      1000000,
      1000999
@@ -2307,6 +2664,11 @@
       0.0,
       0.0,
       0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
      ]
     },
     "true_alerts_by_type": {
@@ -2315,12 +2677,23 @@
      "POSSIBLE_MISPLACE": 0,
      "RECOUNT_NEEDED": 0,
      "SENSOR_FAULT": 0,
-     "OVERLOAD": 0
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
     },
     "delay_p95_single": [
      3.97677137985049,
      3.936805541605281,
      4.010340464112232
+    ],
+    "delay_p95_display": [
+     4.332769768784604,
+     4.286301008587695,
+     4.37330867197195
+    ],
+    "delay_p95_all": [
+     6.674375198247526,
+     6.6720504582699505,
+     6.676941159548733
     ],
     "delay_median_single": 2.6650768604104087,
     "misplace": [
@@ -2338,9 +2711,879 @@
      "single_k_correct>=98%": true,
      "time_correct>=98%": true,
      "delay_p95<3s": false,
-     "false_alerts<1/day": 1.0
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
     },
-    "seconds": 207.7718505859375,
+    "seconds": 251.40083503723145,
+    "seeds": [
+     1000000,
+     1000999
+    ],
+    "n_runs": 1000
+   }
+  }
+ ],
+ "lot_sd": [
+  {
+   "value": 0.5,
+   "agg": {
+    "slot_days": 1000,
+    "precision": [
+     0.9973356069487371,
+     0.9966617806744487,
+     0.9978737102085686
+    ],
+    "recall": [
+     0.9990069513406157,
+     0.9985651274431129,
+     0.9993128230798332
+    ],
+    "single_k_correct": [
+     0.9885308897428318,
+     0.9868117007089483,
+     0.9900282348283396
+    ],
+    "single_events": 16915,
+    "all_k_correct": [
+     0.9950487996010543,
+     0.9941572797050109,
+     0.9958048596840141
+    ],
+    "time_correct": [
+     0.9948070370370371,
+     0.9934307256944443,
+     0.9959279571759259
+    ],
+    "false_alerts_total": [
+     0.068,
+     0.05280466075262246,
+     0.08620620315602955
+    ],
+    "false_alerts_by_type": {
+     "LOW_STOCK": [
+      0.001,
+      2.5317807984289875e-05,
+      0.005571643390938898
+     ],
+     "UNKNOWN_CHANGE": [
+      0.064,
+      0.04928779854623545,
+      0.08172657120888499
+     ],
+     "POSSIBLE_MISPLACE": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "RECOUNT_NEEDED": [
+      0.003,
+      0.0006186721228956014,
+      0.008767273069742324
+     ],
+     "SENSOR_FAULT": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "OVERLOAD": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ]
+    },
+    "true_alerts_by_type": {
+     "LOW_STOCK": 1454,
+     "UNKNOWN_CHANGE": 0,
+     "POSSIBLE_MISPLACE": 0,
+     "RECOUNT_NEEDED": 0,
+     "SENSOR_FAULT": 0,
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
+    },
+    "delay_p95_single": [
+     2.9291887549048625,
+     2.927938327937227,
+     2.9312560760008637
+    ],
+    "delay_p95_display": [
+     3.5369079832380437,
+     3.5318918986649948,
+     3.5426240178560895
+    ],
+    "delay_p95_all": [
+     6.831236788438309,
+     6.820018118407461,
+     6.8384409335249075
+    ],
+    "delay_median_single": 2.830812050934128,
+    "misplace": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "misplace_total": 0,
+    "end_of_day_correct": [
+     0.996,
+     0.9897604437227377,
+     0.9984434118595916
+    ],
+    "passes": {
+     "single_k_correct>=98%": true,
+     "time_correct>=98%": true,
+     "delay_p95<3s": true,
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
+    },
+    "seconds": 42.446133852005005,
+    "seeds": [
+     1000000,
+     1000999
+    ],
+    "n_runs": 1000
+   }
+  },
+  {
+   "value": 1.0,
+   "agg": {
+    "slot_days": 1000,
+    "precision": [
+     0.9973356069487371,
+     0.9966617806744487,
+     0.9978737102085686
+    ],
+    "recall": [
+     0.9990069513406157,
+     0.9985651274431129,
+     0.9993128230798332
+    ],
+    "single_k_correct": [
+     0.9876441028672776,
+     0.9858651412326498,
+     0.9892016232472096
+    ],
+    "single_events": 16915,
+    "all_k_correct": [
+     0.9907031416969438,
+     0.989511449510933,
+     0.9917605631688202
+    ],
+    "time_correct": [
+     0.9824408101851853,
+     0.9780944999999999,
+     0.986428806712963
+    ],
+    "false_alerts_total": [
+     0.194,
+     0.16765999524422542,
+     0.2233039088591067
+    ],
+    "false_alerts_by_type": {
+     "LOW_STOCK": [
+      0.013,
+      0.006921952491003801,
+      0.022230395918158872
+     ],
+     "UNKNOWN_CHANGE": [
+      0.172,
+      0.14725516617235593,
+      0.1997130009507095
+     ],
+     "POSSIBLE_MISPLACE": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "RECOUNT_NEEDED": [
+      0.009,
+      0.004115373097378334,
+      0.017084803451419165
+     ],
+     "SENSOR_FAULT": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "OVERLOAD": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ]
+    },
+    "true_alerts_by_type": {
+     "LOW_STOCK": 1445,
+     "UNKNOWN_CHANGE": 0,
+     "POSSIBLE_MISPLACE": 0,
+     "RECOUNT_NEEDED": 42,
+     "SENSOR_FAULT": 0,
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
+    },
+    "delay_p95_single": [
+     2.9291887549048625,
+     2.927938327937227,
+     2.9312560760008637
+    ],
+    "delay_p95_display": [
+     3.5369079832380437,
+     3.5318918986649948,
+     3.5426240178560895
+    ],
+    "delay_p95_all": [
+     6.830813363415837,
+     6.819611961400369,
+     6.838199809535581
+    ],
+    "delay_median_single": 2.830812050934128,
+    "misplace": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "misplace_total": 0,
+    "end_of_day_correct": [
+     0.965,
+     0.9517133776255466,
+     0.9747277369828871
+    ],
+    "passes": {
+     "single_k_correct>=98%": true,
+     "time_correct>=98%": false,
+     "delay_p95<3s": true,
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
+    },
+    "seconds": 43.512813568115234,
+    "seeds": [
+     1000000,
+     1000999
+    ],
+    "n_runs": 1000
+   }
+  },
+  {
+   "value": 2.0,
+   "agg": {
+    "slot_days": 1000,
+    "precision": [
+     0.99733551229217,
+     0.9966616621237658,
+     0.9978736346508439
+    ],
+    "recall": [
+     0.9990069513406157,
+     0.9985651274431129,
+     0.9993128230798332
+    ],
+    "single_k_correct": [
+     0.9827372154892108,
+     0.9806619276671024,
+     0.9845932902949869
+    ],
+    "single_events": 16915,
+    "all_k_correct": [
+     0.9650197698856553,
+     0.9628061204786856,
+     0.9671061717673329
+    ],
+    "time_correct": [
+     0.9169714814814816,
+     0.9070738530092592,
+     0.927089777199074
+    ],
+    "false_alerts_total": [
+     0.989,
+     0.9283148776884265,
+     1.0526104469998374
+    ],
+    "false_alerts_by_type": {
+     "LOW_STOCK": [
+      0.055,
+      0.04143352697143848,
+      0.07159005997595937
+     ],
+     "UNKNOWN_CHANGE": [
+      0.88,
+      0.8228109432883567,
+      0.9401162369404736
+     ],
+     "POSSIBLE_MISPLACE": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "RECOUNT_NEEDED": [
+      0.054,
+      0.04056646197254475,
+      0.07045828639371071
+     ],
+     "SENSOR_FAULT": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "OVERLOAD": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ]
+    },
+    "true_alerts_by_type": {
+     "LOW_STOCK": 1419,
+     "UNKNOWN_CHANGE": 0,
+     "POSSIBLE_MISPLACE": 0,
+     "RECOUNT_NEEDED": 217,
+     "SENSOR_FAULT": 0,
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
+    },
+    "delay_p95_single": [
+     2.9291663178916223,
+     2.9279102494983817,
+     2.931207031111171
+    ],
+    "delay_p95_display": [
+     3.536781020638638,
+     3.531735985102769,
+     3.5423905669297353
+    ],
+    "delay_p95_all": [
+     6.831296890038175,
+     6.8200980141045875,
+     6.838845000944275
+    ],
+    "delay_median_single": 2.8307772604547807,
+    "misplace": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "misplace_total": 0,
+    "end_of_day_correct": [
+     0.833,
+     0.8086179403533302,
+     0.85483343849529
+    ],
+    "passes": {
+     "single_k_correct>=98%": true,
+     "time_correct>=98%": false,
+     "delay_p95<3s": true,
+     "false_alerts<1/day": 0.0,
+     "delay_p95<3s on screen": false
+    },
+    "seconds": 44.607770681381226,
+    "seeds": [
+     1000000,
+     1000999
+    ],
+    "n_runs": 1000
+   }
+  }
+ ],
+ "dwell_max": [
+  {
+   "value": 8.0,
+   "agg": {
+    "slot_days": 1000,
+    "precision": [
+     0.9532451760895966,
+     0.9507826582150516,
+     0.9555902403760248
+    ],
+    "recall": [
+     0.999295849030032,
+     0.998912553591088,
+     0.9995441048556369
+    ],
+    "single_k_correct": [
+     0.9363861678272158,
+     0.9326116871316646,
+     0.9399628461424082
+    ],
+    "single_events": 16946,
+    "all_k_correct": [
+     0.948864038502371,
+     0.9462341957991666,
+     0.9513718585325298
+    ],
+    "time_correct": [
+     0.9947873148148149,
+     0.9935582413194445,
+     0.9956049259259259
+    ],
+    "false_alerts_total": [
+     0.213,
+     0.18535387158693697,
+     0.24360689140089578
+    ],
+    "false_alerts_by_type": {
+     "LOW_STOCK": [
+      0.001,
+      2.5317807984289875e-05,
+      0.005571643390938898
+     ],
+     "UNKNOWN_CHANGE": [
+      0.211,
+      0.18348853535142387,
+      0.24147253833759397
+     ],
+     "POSSIBLE_MISPLACE": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "RECOUNT_NEEDED": [
+      0.001,
+      2.5317807984289875e-05,
+      0.005571643390938898
+     ],
+     "SENSOR_FAULT": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "OVERLOAD": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ]
+    },
+    "true_alerts_by_type": {
+     "LOW_STOCK": 1496,
+     "UNKNOWN_CHANGE": 0,
+     "POSSIBLE_MISPLACE": 0,
+     "RECOUNT_NEEDED": 0,
+     "SENSOR_FAULT": 0,
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
+    },
+    "delay_p95_single": [
+     2.9290401904552708,
+     2.9275804147619056,
+     2.931085745272867
+    ],
+    "delay_p95_display": [
+     3.5361515712031015,
+     3.530897853749465,
+     3.5402272235648544
+    ],
+    "delay_p95_all": [
+     6.867075105314507,
+     6.863828592613572,
+     6.8704687684439705
+    ],
+    "delay_median_single": 2.830383616266772,
+    "misplace": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "misplace_total": 0,
+    "end_of_day_correct": [
+     0.999,
+     0.9943574414020421,
+     0.9998234536293739
+    ],
+    "passes": {
+     "single_k_correct>=98%": false,
+     "time_correct>=98%": true,
+     "delay_p95<3s": true,
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
+    },
+    "seconds": 40.69300961494446,
+    "seeds": [
+     1000000,
+     1000999
+    ],
+    "n_runs": 1000
+   }
+  }
+ ],
+ "hand_contact": [
+  {
+   "value": 0.8,
+   "agg": {
+    "slot_days": 1000,
+    "precision": [
+     0.9949359966239978,
+     0.994041486952073,
+     0.9956968011729413
+    ],
+    "recall": [
+     0.9992258700165383,
+     0.9988280974582939,
+     0.9994886978948376
+    ],
+    "single_k_correct": [
+     0.9832599118942731,
+     0.9812208724576229,
+     0.9850809185239678
+    ],
+    "single_events": 17025,
+    "all_k_correct": [
+     0.992683444083133,
+     0.9916213154597606,
+     0.993611798762031
+    ],
+    "time_correct": [
+     0.9961155787037037,
+     0.995451935763889,
+     0.9965622164351852
+    ],
+    "false_alerts_total": [
+     0.064,
+     0.04928779854623545,
+     0.08172657120888499
+    ],
+    "false_alerts_by_type": {
+     "LOW_STOCK": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "UNKNOWN_CHANGE": [
+      0.063,
+      0.048410929795487244,
+      0.0806043672868905
+     ],
+     "POSSIBLE_MISPLACE": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "RECOUNT_NEEDED": [
+      0.001,
+      2.5317807984289875e-05,
+      0.005571643390938898
+     ],
+     "SENSOR_FAULT": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "OVERLOAD": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ]
+    },
+    "true_alerts_by_type": {
+     "LOW_STOCK": 1486,
+     "UNKNOWN_CHANGE": 0,
+     "POSSIBLE_MISPLACE": 0,
+     "RECOUNT_NEEDED": 0,
+     "SENSOR_FAULT": 0,
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
+    },
+    "delay_p95_single": [
+     2.9347529518807276,
+     2.9331998856350765,
+     2.936017342912237
+    ],
+    "delay_p95_display": [
+     3.5477737277245076,
+     3.5429848798290466,
+     3.553259951057782
+    ],
+    "delay_p95_all": [
+     6.870225157752429,
+     6.866644333200384,
+     6.873976860395487
+    ],
+    "delay_median_single": 2.852649874529561,
+    "misplace": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "misplace_total": 0,
+    "end_of_day_correct": [
+     0.999,
+     0.9943574414020421,
+     0.9998234536293739
+    ],
+    "passes": {
+     "single_k_correct>=98%": true,
+     "time_correct>=98%": true,
+     "delay_p95<3s": true,
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
+    },
+    "seconds": 42.37463307380676,
+    "seeds": [
+     1000000,
+     1000999
+    ],
+    "n_runs": 1000
+   }
+  },
+  {
+   "value": 1.0,
+   "agg": {
+    "slot_days": 1000,
+    "precision": [
+     0.9943597020219936,
+     0.9934155877909634,
+     0.9951691015536663
+    ],
+    "recall": [
+     0.9989352640545145,
+     0.9984804477524427,
+     0.9992540512540904
+    ],
+    "single_k_correct": [
+     0.9813399680113737,
+     0.9791864172219045,
+     0.9832745001419612
+    ],
+    "single_events": 16881,
+    "all_k_correct": [
+     0.9919018229816988,
+     0.9907831329750356,
+     0.9928857078317439
+    ],
+    "time_correct": [
+     0.9956402314814815,
+     0.9947162528935186,
+     0.9964033674768519
+    ],
+    "false_alerts_total": [
+     0.067,
+     0.051924079725200536,
+     0.08508763162779635
+    ],
+    "false_alerts_by_type": {
+     "LOW_STOCK": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "UNKNOWN_CHANGE": [
+      0.067,
+      0.051924079725200536,
+      0.08508763162779635
+     ],
+     "POSSIBLE_MISPLACE": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "RECOUNT_NEEDED": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "SENSOR_FAULT": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "OVERLOAD": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ]
+    },
+    "true_alerts_by_type": {
+     "LOW_STOCK": 1450,
+     "UNKNOWN_CHANGE": 0,
+     "POSSIBLE_MISPLACE": 0,
+     "RECOUNT_NEEDED": 0,
+     "SENSOR_FAULT": 0,
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
+    },
+    "delay_p95_single": [
+     2.938090008800539,
+     2.936594577971846,
+     2.9395392951746544
+    ],
+    "delay_p95_display": [
+     3.5552584955508864,
+     3.5515567132388446,
+     3.560136591484521
+    ],
+    "delay_p95_all": [
+     6.877280478463945,
+     6.873976860395487,
+     6.880620828378596
+    ],
+    "delay_median_single": 2.8646873954421608,
+    "misplace": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "misplace_total": 0,
+    "end_of_day_correct": [
+     0.999,
+     0.9943574414020421,
+     0.9998234536293739
+    ],
+    "passes": {
+     "single_k_correct>=98%": false,
+     "time_correct>=98%": true,
+     "delay_p95<3s": true,
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
+    },
+    "seconds": 42.39608430862427,
+    "seeds": [
+     1000000,
+     1000999
+    ],
+    "n_runs": 1000
+   }
+  }
+ ],
+ "traffic": [
+  {
+   "value": 60,
+   "agg": {
+    "slot_days": 1000,
+    "precision": [
+     0.9958031544033034,
+     0.9953555499634407,
+     0.9962077857422137
+    ],
+    "recall": [
+     0.9982657342657343,
+     0.9979707002723741,
+     0.9985179378247613
+    ],
+    "single_k_correct": [
+     0.9728720948129906,
+     0.971440128476022,
+     0.9742341679518002
+    ],
+    "single_events": 51976,
+    "all_k_correct": [
+     0.9933723064373599,
+     0.9928151269620754,
+     0.993886543286553
+    ],
+    "time_correct": [
+     0.984774212962963,
+     0.980823931712963,
+     0.9878616307870371
+    ],
+    "false_alerts_total": [
+     0.213,
+     0.18535387158693697,
+     0.24360689140089578
+    ],
+    "false_alerts_by_type": {
+     "LOW_STOCK": [
+      0.005,
+      0.0016234863901184206,
+      0.01166833207932267
+     ],
+     "UNKNOWN_CHANGE": [
+      0.208,
+      0.18069173430143673,
+      0.23826981374677528
+     ],
+     "POSSIBLE_MISPLACE": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "RECOUNT_NEEDED": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "SENSOR_FAULT": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "OVERLOAD": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ],
+     "SLOT_BUSY": [
+      0.0,
+      0.0,
+      0.003688879454113935
+     ]
+    },
+    "true_alerts_by_type": {
+     "LOW_STOCK": 4994,
+     "UNKNOWN_CHANGE": 0,
+     "POSSIBLE_MISPLACE": 0,
+     "RECOUNT_NEEDED": 149,
+     "SENSOR_FAULT": 0,
+     "OVERLOAD": 0,
+     "SLOT_BUSY": 0
+    },
+    "delay_p95_single": [
+     2.930684319186912,
+     2.9297098023344006,
+     2.931525665895606
+    ],
+    "delay_p95_display": [
+     3.5321571052642096,
+     3.5292469309399186,
+     3.5355348531072743
+    ],
+    "delay_p95_all": [
+     6.84564765374148,
+     6.841989685946828,
+     6.849427008142811
+    ],
+    "delay_median_single": 2.828686781173019,
+    "misplace": [
+     NaN,
+     NaN,
+     NaN
+    ],
+    "misplace_total": 0,
+    "end_of_day_correct": [
+     0.992,
+     0.9842936654690199,
+     0.995940804181194
+    ],
+    "passes": {
+     "single_k_correct>=98%": false,
+     "time_correct>=98%": true,
+     "delay_p95<3s": true,
+     "false_alerts<1/day": 1.0,
+     "delay_p95<3s on screen": false
+    },
+    "seconds": 47.267662048339844,
     "seeds": [
      1000000,
      1000999

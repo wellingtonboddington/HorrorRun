@@ -43,6 +43,7 @@ section.dark .big { color: var(--on-dark); }
 .roomy .card p { font-size: 30px; }
 .roomy .small { font-size: 30px; }
 .pass { font-size: 24px; font-weight: 600; color: #7DDC8E; line-height: 1.4; }
+.fail { font-size: 24px; font-weight: 600; color: #FF8A80; line-height: 1.4; }
 .note { font-size: 24px; color: var(--body); }
 .fig { width: 1664px; object-fit: contain; background: #FFFFFF; border-radius: 12px; }
 table { font-size: 24px; color: var(--ink); width: 100%; }
