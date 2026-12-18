@@ -60,7 +60,7 @@ def load_products() -> dict:
     out = {}
     for pid, e in _read("products.yaml")["products"].items():
         out[pid] = {"id": pid, "name": e["name"], "mu_g": float(e["mu_g"]),
-                    "sigma_g": float(e["mu_g"]) * float(e["gamma_pct"]) / 100.0}
+                    "sigma_g": float(e["mu_g"]) * float(e["gamma_pct"]) / 100.0, "lookalike_of": e.get("lookalike_of")}
     return out
 
 

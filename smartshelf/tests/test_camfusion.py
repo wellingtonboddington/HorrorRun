@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAL = {"mu_hat": 30.0, "sigma_hat": 0.6, "sigma_m": 0.35, "p": 25, "tare_counts": 0.0, "K_hat": 1.0}
 P = {"mu_min": 30.0}
 CAT = {"B": (52.0, 1.0), "D": (180.0, 3.6)}
-FCFG = {"assoc_slack_s": 1.5, "p_misplace_prior": 0.05, "accept_posterior": 0.9}
+FCFG = {k.split(".", 1)[1]: v for k, v in load_params().items() if k.startswith("fusion.")}
 
 
 def cam():
@@ -93,8 +93,24 @@ def test_date_ledger_rules():
     L.add(2, restock_date=300)              # a restock with the date keyed in
     assert L.d[300] == 2
     L.add(1, restock_date=None)             # a restock nobody dated
-    acc, early = L.score([100, 100, 200, 300, 300, 400])
-    assert abs(acc - 5 / 6) < 1e-9 and not early
+    acc, early, early_known = L.score([100, 100, 200, 300, 300, 400])
+    assert abs(acc - 5 / 6) < 1e-9 and not early and early_known
+
+
+def test_date_ledger_unknown_dates_leave_first_in_first_out():
+    # two undated boxes on the shelf at install, then a dated restock; three sales later
+    # the undated boxes (older) are gone and the ledger is right again
+    L = DateLedger([None, None])
+    L.add(2, restock_date=300)
+    L.remove(3)
+    acc, early, _ = L.score([300])
+    assert acc == 1.0 and early
+
+
+def test_date_ledger_uses_camera_read_at_an_undated_restock():
+    L = DateLedger([100])
+    L.add(2, restock_date=None, read=[250])
+    assert L.d[250] == 1 and L.d[None] == 1
 
 
 def test_replay_dates_uses_staff_inputs():

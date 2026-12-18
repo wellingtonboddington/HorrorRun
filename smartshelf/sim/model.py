@@ -90,14 +90,13 @@ def damped_sine(A, tau, f):
     return lambda t: A * np.exp(-t / tau) * np.sin(w * t)
 
 
-def hand_force(rng, A, cv, dur, edge=0.15, floor_sd=0.0):
+def hand_force(rng, A, cv, dur, edge=0.15, floor_sd=0.0, nf=4, fmin=0.3, fmax=6.0):
     """Hand pressing/resting: trapezoid envelope with physiological unsteadiness.
 
-    Unsteadiness = sum of 4 sinusoids (0.3-6 Hz, random phase), scaled to sd = cv*A
-    (or floor_sd, whichever is larger).  All ASSUMPTION.
+    Unsteadiness = sum of nf sinusoids (fmin-fmax Hz, random phase), scaled to sd = cv*A
+    (or floor_sd, whichever is larger).  All ASSUMPTION (traffic.tremor_*, hand_* in params.yaml).
     """
-    nf = 4
-    fr = rng.uniform(0.3, 6.0, nf)
+    fr = rng.uniform(fmin, fmax, nf)
     ph = rng.uniform(0, 2 * math.pi, nf)
     am = rng.rayleigh(1.0, nf)
     norm = math.sqrt(float(np.sum(am ** 2)) / 2.0)

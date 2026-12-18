@@ -4,9 +4,18 @@
     python -m experiments.camera_study --quick    # 100 days
     python -m experiments.camera_study --tuning   # tuning seeds (used while building, never for results)
 
-Seeds: test days 1,200,000+, blind-spot cases 1,300,000+ (disjoint from everything else).
+Seeds: test days 1,200,000+, blind-spot cases 1,300,000+ (the mu x gamma grid moved to
+1,600,000+ after the method review found it overlapped 1,200,000-1,200,249).
 The weight core runs with its frozen thresholds.  The fusion rules were written before any
 test run and checked on tuning seeds 30,000+ only.
+
+Controls (added after the claims review, 2026-12-18), on the nominal camera:
+  hand_only  - the camera reports hand visits but no boxes at all
+  no_recog   - every seen box is reported as the slot's own product (no recognition)
+  mismatch   - the real camera is worse (seen 0.6, product right 0.8, phantoms 0.1) than the
+               rates the fusion assumes (nominal)
+  cam_fast   - camera only, every box in view, snapshots every 10 s
+Expiry dates are studied over several days in experiments/multiday.py.
 """
 from __future__ import annotations
 
@@ -20,12 +29,12 @@ import numpy as np
 
 from core import calibrate as cal_mod
 from core import settings
-from core.camfusion import FusedCounter, VisionCounter, replay_dates
+from core.camfusion import FusedCounter, VisionCounter
 from core.slotcore import SlotCore
 from experiments.evaluate import aggregate, score_slot
 from experiments.mc import save
 from experiments.pipeline import run_day
-from sim.camera import camera_params, observe
+from sim.camera import CamObs, camera_params, observe
 from sim.config import derive, load_params, load_products
 from sim.shelf import Item, SlotSim, simulate_setup
 
@@ -36,14 +45,9 @@ PID = [0.8, 0.9, 0.95, 0.99]
 SETTINGS = ([{}] + [{"p_item_seen": a, "p_id": b} for a, b in itertools.product(SEEN, PID)]
             + [{"visible_capacity": 30}, {"visible_capacity": 30, "p_item_seen": 0.97, "p_id": 0.99}])
 ALL_VISIBLE = len(SETTINGS) - 2          # index of "every box in view" (nominal accuracy)
-DATE_VARIANTS = {
-    "weight, no date entry":                 ("W", dict(use_entry=False, use_verify=False, use_ocr=False)),
-    "weight + dates keyed at restock":       ("W", dict(use_entry=True, use_verify=False, use_ocr=False)),
-    "… + staff check returns":               ("W", dict(use_entry=True, use_verify=True, use_ocr=False)),
-    "weight + camera reads dates":           ("F", dict(use_entry=True, use_verify=False, use_ocr=True)),
-    "weight + camera + staff check returns": ("F", dict(use_entry=True, use_verify=True, use_ocr=True)),
-    "camera only, reads dates":              ("C", dict(use_entry=True, use_verify=False, use_ocr=True)),
-}
+MISMATCH_TRUE = {"p_item_seen": 0.6, "p_id": 0.8, "p_phantom": 0.1}
+FAST = {"visible_capacity": 30, "snapshot_s": 10}
+CONTROLS = ["hand_only", "no_recog", "mismatch", "cam_fast"]
 
 
 def _level_fn(raw, cal, fs):
@@ -78,30 +82,30 @@ def _day(seed):
         sc = lambda res: score_slot(sl, res, stock, mu, P["capacity_g"], P["reorder_level"])
         others = {k: v for k, v in cals.items() if k != own}
         lvl = _level_fn(s["raw"], cal, fs)
-        rec = {"W": sc(s["res"]), "cams": []}
+        rec = {"W": sc(s["res"]), "cams": [], "controls": {}}
+        rt = [t for t, kind, _ in sl.ui_inputs if kind == "restock"]
 
-        def truth_at(t, sl=sl):
-            v = sl.date_steps[0][1]
-            for ts, d in sl.date_steps:
-                if ts <= t:
-                    v = d
-                else:
-                    break
-            return list(v)
+        def fused(ob, sn, c):
+            return FusedCounter(own, stock, sl.reorder, cal, others, P, c, fcfg).run(s["res"]["events"], ob, sn, lvl,
+                                                                                     checks, rt)
 
         for si, cset in enumerate(SETTINGS):
             c = camera_params(p, cset)
             obs, snaps = observe(sl, CATALOG, c, np.random.default_rng([seed, i, si]))
             C = VisionCounter(own, stock, sl.reorder).run(obs, snaps, c)
-            rt = [t for t, kind, _ in sl.ui_inputs if kind == "restock"]
-            F = FusedCounter(own, stock, sl.reorder, cal, others, P, c, fcfg).run(s["res"]["events"], obs, snaps, lvl,
-                                                                                  checks, rt)
+            F = fused(obs, snaps, c)
             rec["cams"].append({"C": sc(_res(C)), "F": sc(_res(F))})
             if si == 0:
-                init = list(sl.date_steps[0][1])
-                ch = {"W": _changes_from_core(s["res"]["events"]), "F": F.changes, "C": C.changes}
-                rec["dates"] = {name: replay_dates(ch[sys_], sl.ui_inputs, init, check_times=hours, truth_at=truth_at, **kw)
-                                for name, (sys_, kw) in DATE_VARIANTS.items()}
+                hand = [CamObs(x.t0, x.t1, x.t_report, [], x.t_seen) for x in obs]
+                nore = [CamObs(x.t0, x.t1, x.t_report, [(own, d, e) for _, d, e in x.items], x.t_seen) for x in obs]
+                rec["controls"]["hand_only"] = sc(_res(fused(hand, snaps, c)))
+                rec["controls"]["no_recog"] = sc(_res(fused(nore, snaps, c)))
+                ct = camera_params(p, MISMATCH_TRUE)
+                ob2, sn2 = observe(sl, CATALOG, ct, np.random.default_rng([seed, i, 101]))
+                rec["controls"]["mismatch"] = sc(_res(fused(ob2, sn2, c)))
+                cf = camera_params(p, FAST)
+                ob3, sn3 = observe(sl, CATALOG, cf, np.random.default_rng([seed, i, 102]))
+                rec["controls"]["cam_fast"] = sc(_res(VisionCounter(own, stock, sl.reorder).run(ob3, sn3, cf)))
         out["slots"].append(rec)
     return out
 
@@ -109,7 +113,8 @@ def _day(seed):
 # ---------------------------------------------------------------- blind spots of weight
 
 CASES = ["look-alike 30.3 g box in the 30 g slot", "60 g box in the 30 g slot", "180 g box in the 30 g slot",
-         "30 g box swapped for a 30.3 g look-alike", "hand rests 4 s while a box is taken", "hand presses 400 g for 5 s"]
+         "30 g box swapped for a 30.3 g look-alike", "heavy steady hand rests 4 s while a box is taken",
+         "hand presses 400 g for 5 s, nothing taken", "two 60 g boxes put in the 30 g slot together"]
 
 
 def _case(args):
@@ -136,8 +141,11 @@ def _case(args):
         foreign = "A2"
     elif case == 4:
         s.interaction(t, "single", remove_own=1, dwell=4.0, contact=True)
-    else:
+    elif case == 5:
         s.press(t, A=400, dur=5.0, cv=0.03)
+    else:
+        foreign = "M60"
+        s.interaction(t, "misplace_in", add_items=[s.draw_item(cat["M60"]), s.draw_item(cat["M60"])])
     su = simulate_setup(p, s.unit, cat["A"], rng)
     cal = cal_mod.calibrate(su["raw"], su["windows"], su["ref_nominal_g"], d.fs, p["core.window_s"], p["core.after_s"])
     reg = {}
@@ -198,13 +206,7 @@ def main():
         res["by_setting"].append({"setting": cset,
                                   "C": aggregate([r["cams"][si]["C"] for r in slots]),
                                   "F": aggregate([r["cams"][si]["F"] for r in slots])})
-    dates = {}
-    for name in DATE_VARIANTS:
-        acc = [x[0] for r in slots for x in r["dates"][name]]
-        early = [x[1] for r in slots for x in r["dates"][name]]
-        from experiments.evaluate import bootstrap_mean, wilson
-        dates[name] = {"overlap": bootstrap_mean(acc), "earliest": wilson(sum(early), len(early)), "checks": len(acc)}
-    res["dates"] = dates
+    res["controls"] = {k: aggregate([r["controls"][k] for r in slots]) for k in CONTROLS}
     res["blind_spots"] = blind_spots(50 if a.quick else 200, 40_000 if a.tuning else 1_300_000)
     res["seconds"] = time.time() - t0
     name = "camera_study_tuning.json" if a.tuning else "camera_study.json"
@@ -214,8 +216,9 @@ def main():
     for label, agg in (("weight", res["W"]), ("camera", nom["C"]), ("fused", nom["F"])):
         print(f"{label:7s} single {f(agg['single_k_correct'])} time {f(agg['time_correct'])} end {f(agg['end_of_day_correct'])} "
               f"misplace {f(agg['misplace'])} false/day {agg['false_alerts_total'][0]:.3f} p95 {agg['delay_p95_single'][0]:.2f}s")
-    for k, v in dates.items():
-        print(f"dates  {k:40s} overlap {v['overlap'][0]*100:.1f}%  earliest {v['earliest'][0]*100:.1f}%")
+    for k, agg in res["controls"].items():
+        print(f"{k:9s} single {f(agg['single_k_correct'])} time {f(agg['time_correct'])} end {f(agg['end_of_day_correct'])} "
+              f"misplace {f(agg['misplace'])} false/day {agg['false_alerts_total'][0]:.3f}")
     for k, v in res["blind_spots"].items():
         print(f"blind  {k:45s} W {v['W']*100:.0f}%  C {v['C']*100:.0f}%  F {v['F']*100:.0f}%")
     print(f"done in {res['seconds']:.0f}s")

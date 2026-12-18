@@ -57,6 +57,8 @@ items:
   stock:                {value: 20,   unit: items, tag: ASSUMPTION, source: "-", note: "full-shelf stock level; swept"}
   reorder_frac:         {value: 0.25, unit: "of stock", tag: ASSUMPTION, source: "-", note: "LOW_STOCK level = floor(stock * this)"}
   calib_p:              {value: 25,   unit: items, tag: ASSUMPTION, source: "spec section 12", note: "project choice: calibration sample size"}
+  lot_sd_pct:           {value: 0.0,  unit: "% of mu", tag: ASSUMPTION, source: "method review 2026-12-18", note: "lot-to-lot shift of the mean box weight: each restock lot's mean is mu*(1+N(0,this)); calibration boxes are one lot. NOT MEASURED: weigh boxes from 3+ lots. 0 = every lot like the calibration lot; swept"}
+  stock_cap_frac:       {value: 0.8,  unit: "x capacity", tag: ASSUMPTION, source: "-", note: "never load more than this share of capacity (cuts stock for heavy items in the mu sweep)"}
   ref_mass_5kg_g:       {value: 1000, unit: g,    tag: ASSUMPTION, source: "-", note: "reference mass for K calibration, 5 kg cell"}
   ref_mass_1kg_g:       {value: 500,  unit: g,    tag: ASSUMPTION, source: "-", note: "reference mass for K calibration, 1 kg cell"}
   ref_mass_tol_pct:     {value: 0.05, unit: "%",  tag: ASSUMPTION, source: "-", note: "true reference mass drawn within +/- this"}
@@ -81,12 +83,23 @@ traffic:
   impact_max_frac:      {value: 1.0,  unit: "x item weight", tag: ASSUMPTION, source: "-", note: ""}
   impact_decay_min_s:   {value: 0.05, unit: s,    tag: ASSUMPTION, source: "-", note: ""}
   impact_decay_max_s:   {value: 0.3,  unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  impact_freq_min_hz:   {value: 5,    unit: Hz,   tag: ASSUMPTION, source: "-", note: "ringing of the plate after a box lands (also used for bumps)"}
+  impact_freq_max_hz:   {value: 15,   unit: Hz,   tag: ASSUMPTION, source: "-", note: ""}
+  tremor_n:             {value: 4,    unit: sinusoids, tag: ASSUMPTION, source: "-", note: "hand unsteadiness = sum of this many sinusoids, random phase"}
+  tremor_fmin_hz:       {value: 0.3,  unit: Hz,   tag: ASSUMPTION, source: "-", note: ""}
+  tremor_fmax_hz:       {value: 6.0,  unit: Hz,   tag: ASSUMPTION, source: "-", note: "physiological tremor band"}
+  hand_edge_s:          {value: 0.15, unit: s,    tag: ASSUMPTION, source: "-", note: "rise/fall time of a hand's force"}
+  hand_floor_sd_g:      {value: 1.0,  unit: g,    tag: ASSUMPTION, source: "-", note: "least unsteadiness of a hand touching the plate"}
   restock_delay_min:    {value: 10,   unit: min,  tag: ASSUMPTION, source: "-", note: "restock starts this long after stock reaches the reorder level"}
   restock_batch_max:    {value: 5,    unit: items, tag: ASSUMPTION, source: "-", note: "items placed per restock interaction (1..max)"}
   restock_gap_min_s:    {value: 10,   unit: s,    tag: ASSUMPTION, source: "-", note: "gap between restock interactions"}
   restock_gap_max_s:    {value: 20,   unit: s,    tag: ASSUMPTION, source: "-", note: ""}
   misplace_per_day:     {value: 1.0,  unit: per shelf per day, tag: ASSUMPTION, source: "-", note: "4-slot runs: an item from one slot put back into another"}
   misplace_fix_prob:    {value: 0.5,  unit: "-",  tag: ASSUMPTION, source: "-", note: "chance staff later remove a misplaced item"}
+  misplace_delay_min_s: {value: 5,    unit: s,    tag: ASSUMPTION, source: "-", note: "time between taking a box from one slot and putting it in another"}
+  misplace_delay_max_s: {value: 60,   unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  fix_delay_min_s:      {value: 600,  unit: s,    tag: ASSUMPTION, source: "-", note: "staff remove a misplaced box this long after it was put down"}
+  fix_delay_max_s:      {value: 7200, unit: s,    tag: ASSUMPTION, source: "-", note: ""}
 
 disturbances:
   bumps_per_day:        {value: 3,    unit: per slot per day, tag: ASSUMPTION, source: "-", note: ""}
@@ -101,6 +114,8 @@ disturbances:
   press_max_g:          {value: 1500, unit: g,    tag: ASSUMPTION, source: "-", note: ""}
   press_min_s:          {value: 1,    unit: s,    tag: ASSUMPTION, source: "-", note: ""}
   press_max_s:          {value: 5,    unit: s,    tag: ASSUMPTION, source: "-", note: ""}
+  press_edge_min_s:     {value: 0.1,  unit: s,    tag: ASSUMPTION, source: "-", note: "rise/fall time of a press"}
+  press_edge_max_s:     {value: 0.4,  unit: s,    tag: ASSUMPTION, source: "-", note: ""}
 
 # ---------------------------------------------------------------------------
 # Camera study (added 2026-12-17 at the user's request; the spec had the camera stubbed).
@@ -115,7 +130,9 @@ camera:
   p_phantom:            {value: 0.03, unit: "per hand visit", tag: ASSUMPTION, source: "-", note: "a box reported moved that did not move"}
   p_dropout:            {value: 0.02, unit: "-",  tag: ASSUMPTION, source: "-", note: "glare, a body blocking the view: whole visit unseen"}
   latency_s:            {value: 1.0,  unit: s,    tag: ASSUMPTION, source: "-", note: "result available this long after the hand leaves"}
-  p_date_read:          {value: 0.5,  unit: "-",  tag: ASSUMPTION, source: "-", note: "expiry printed on a seen box is read correctly (small print)"}
+  p_date_read:          {value: 0.5,  unit: "-",  tag: ASSUMPTION, source: "-", note: "expiry printed on a seen box is read (small print)"}
+  p_date_misread:       {value: 0.02, unit: "-",  tag: ASSUMPTION, source: "claims review 2026-12-18", note: "a date that is read comes out wrong (a lot gap off)"}
+  p_id_lookalike:       {value: 0.7,  unit: "-",  tag: ASSUMPTION, source: "method review 2026-12-18", note: "a seen box of a look-alike product (same look and weight) is told apart; else taken for its twin"}
   visible_capacity:     {value: 10,   unit: boxes, tag: ASSUMPTION, source: "-", note: "boxes the camera can see in a slot; more are hidden behind/under"}
   p_box:                {value: 0.97, unit: "-",  tag: ASSUMPTION, source: "-", note: "a visible box is detected in a shelf snapshot"}
   snapshot_s:           {value: 60,   unit: s,    tag: ASSUMPTION, source: "-", note: "shelf snapshot interval when nothing is happening"}
@@ -129,11 +146,20 @@ dates:
   p_fefo:               {value: 0.7,  unit: "-",  tag: ASSUMPTION, source: "-", note: "a customer takes the earliest-expiry box (else any box)"}
   p_entry_restock:      {value: 0.9,  unit: "-",  tag: ASSUMPTION, source: "-", note: "staff key in the expiry date when restocking"}
   p_verify_return:      {value: 0.5,  unit: "-",  tag: ASSUMPTION, source: "-", note: "staff check and key in the date of a returned box"}
+  p_restock_press:      {value: 0.95, unit: "-",  tag: ASSUMPTION, source: "claims review 2026-12-18", note: "staff remember to press Restock before restocking"}
+
+evaluation:
+  truth_min_frac:       {value: 0.3,  unit: "x mu", tag: ASSUMPTION, source: "-", note: "true changes smaller than this are not counting events (scoring only)"}
+  display_poll_s:       {value: 0.7,  unit: s,    tag: DERIVED, source: "dashboard/index.html", note: "the dashboard asks for new data this often; adds 0 to this to the delay seen on screen"}
+  sigma_m_typical_g:    {value: 0.35, unit: g,    tag: DERIVED, source: "results/mc/nominal.json", note: "typical measured sigma_m at nominal; used only for the setup-time tables and theory curves"}
 
 fusion:
   assoc_slack_s:        {value: 1.5,  unit: s,    tag: ASSUMPTION, source: "-", note: "a weight event and a camera visit are linked if they overlap within this"}
   p_misplace_prior:     {value: 0.05, unit: "-",  tag: ASSUMPTION, source: "-", note: "prior that a change involves another product"}
   accept_posterior:     {value: 0.9,  unit: "-",  tag: ASSUMPTION, source: "-", note: "below this the count is marked uncertain"}
+  p_remove_known_prior: {value: 0.2,  unit: "-",  tag: ASSUMPTION, source: "multi-day check 2026-12-18 (tuning seeds 50,000+)", note: "prior that a visit takes back a misplaced box the system knows is there (per box)"}
+  k_prior_multi:        {value: 0.3,  unit: "-",  tag: ASSUMPTION, source: "multi-day check 2026-12-18", note: "relative prior of 2-5 own boxes moved in one visit (1 box = 1); a staff restock: 1-5 boxes all = 1"}
+  k_prior_large:        {value: 0.01, unit: "-",  tag: ASSUMPTION, source: "multi-day check 2026-12-18", note: "relative prior of 6 or more own boxes moved in one visit"}
 
 # ---------------------------------------------------------------------------
 # Core (detector / counter / alerts) settings.  Tuned on tuning seeds only

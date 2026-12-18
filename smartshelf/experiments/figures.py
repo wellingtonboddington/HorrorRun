@@ -14,6 +14,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from core.setup_checks import abs_count_nmax  # noqa: E402
+from sim.config import load_params  # noqa: E402
+
+SM = float(load_params()["evaluation.sigma_m_typical_g"])   # typical measured sigma_m (theory curves only)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "results")
@@ -224,7 +227,7 @@ def fig_abs():
     # staircase on cell edges: cells left of the line have predicted SD < 0.19
     bx, by = [], []
     for i, g in enumerate(gs):
-        nmax = abs_count_nmax(g / 100, 25, 0.35, float(a["mu_g"]))
+        nmax = abs_count_nmax(g / 100, 25, SM, float(a["mu_g"]))
         edge = sum(1 for n_ in ns if n_ <= nmax) - 0.5
         bx += [edge, edge]
         by += [i - 0.5, i + 0.5]
@@ -242,7 +245,7 @@ def fig_abs():
         cs = sorted([c for c in cells if c["gamma"] == g], key=lambda c: c["n"])
         ax.plot([c["n"] for c in cs], [c["emp_sd"] for c in cs], "o", color=col, ms=6, label=f"γ={g}% simulated")
         nn = np.linspace(1, max(ns), 200)
-        th = [np.sqrt(n * (g / 100) ** 2 * (1 + n / 25) + 2 * (0.35 / a["mu_g"]) ** 2) for n in nn]
+        th = [np.sqrt(n * (g / 100) ** 2 * (1 + n / 25) + 2 * (SM / a["mu_g"]) ** 2) for n in nn]
         ax.plot(nn, th, "-", color=col, lw=2, label=f"γ={g}% Steiner–MacKay")
     ax.axhline(0.19, color=CRIT, lw=1.2)
     ax.text(max(ns), 0.19, "0.19 item gate ", color=CRIT, ha="right", va="bottom", fontsize=8)
@@ -293,7 +296,7 @@ def fig_abs_heat_only():
             ax.text(j, i, f"{M[i, j]:.0f}%", ha="center", va="center", color="white" if M[i, j] > 75 else INK)
     bx, by = [], []
     for i, g in enumerate(gs):
-        edge = sum(1 for n_ in ns if n_ <= abs_count_nmax(g / 100, 25, 0.35, float(a["mu_g"]))) - 0.5
+        edge = sum(1 for n_ in ns if n_ <= abs_count_nmax(g / 100, 25, SM, float(a["mu_g"]))) - 0.5
         bx += [edge, edge]
         by += [i - 0.5, i + 0.5]
     ax.plot(bx, by, color=S2, lw=3.5)

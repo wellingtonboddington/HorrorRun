@@ -105,8 +105,8 @@ class SlotSim:
     def count(self):
         return len(self.items)
 
-    def draw_item(self, product: dict) -> Item:
-        return Item(product["id"], float(self.rng.normal(product["mu_g"], product["sigma_g"])))
+    def draw_item(self, product: dict, scale: float = 1.0) -> Item:
+        return Item(product["id"], float(self.rng.normal(product["mu_g"] * scale, product["sigma_g"])))
 
     def _place(self, it: Item) -> float:
         it.placed_g = it.base_g * (1 + self.rng.normal(0, self.unit.offcentre_sd))
@@ -136,7 +136,9 @@ class SlotSim:
         if contact:
             F = rng.uniform(P["traffic.hand_contact_min_g"], P["traffic.hand_contact_max_g"])
             cv = rng.uniform(P["traffic.hand_cv_min"], P["traffic.hand_cv_max"])
-            tl.add_wave(t0, D, hand_force(rng, F, cv, D, floor_sd=1.0))
+            tl.add_wave(t0, D, hand_force(rng, F, cv, D, edge=P["traffic.hand_edge_s"], floor_sd=P["traffic.hand_floor_sd_g"],
+                                          nf=int(P["traffic.tremor_n"]), fmin=P["traffic.tremor_fmin_hz"],
+                                          fmax=P["traffic.tremor_fmax_hz"]))
         t_settle = t0 + D if contact else t0     # item settling = last physical change on the plate
         changes = []
         removed = []
@@ -167,7 +169,7 @@ class SlotSim:
             tl.add_step(tc, r, w)
             A = rng.uniform(P["traffic.impact_min_frac"], P["traffic.impact_max_frac"]) * w
             tau = rng.uniform(P["traffic.impact_decay_min_s"], P["traffic.impact_decay_max_s"])
-            f = rng.uniform(5, 15)
+            f = rng.uniform(P["traffic.impact_freq_min_hz"], P["traffic.impact_freq_max_hz"])
             tl.add_wave(tc + r, 6 * tau, damped_sine(A, tau, f))
             t_settle = max(t_settle, tc + r + 3 * tau)
             own = it.product == self.product["id"]
@@ -202,7 +204,10 @@ class SlotSim:
         A = A if A is not None else rng.uniform(P["disturbances.press_min_g"], P["disturbances.press_max_g"])
         dur = dur if dur is not None else rng.uniform(P["disturbances.press_min_s"], P["disturbances.press_max_s"])
         cv = cv if cv is not None else rng.uniform(P["traffic.hand_cv_min"], P["traffic.hand_cv_max"])
-        self.tl.add_wave(t0, dur, hand_force(rng, A, cv, dur, edge=rng.uniform(0.1, 0.4), floor_sd=1.0))
+        self.tl.add_wave(t0, dur, hand_force(rng, A, cv, dur,
+                                             edge=rng.uniform(P["disturbances.press_edge_min_s"], P["disturbances.press_edge_max_s"]),
+                                             floor_sd=P["traffic.hand_floor_sd_g"], nf=int(P["traffic.tremor_n"]),
+                                             fmin=P["traffic.tremor_fmin_hz"], fmax=P["traffic.tremor_fmax_hz"]))
         ev = TruthEvent("press", t0, t0 + dur, t0, 0, 0.0, self.count, t_hand_end=t0 + dur)
         self.truth.append(ev)
         self.busy_until = max(self.busy_until, t0 + dur)
@@ -249,6 +254,7 @@ class TrafficEngine:
             if date_seed is not None:
                 s.dates = DateModel(p, np.random.default_rng([date_seed, s.id]))
             s.lot_open = None
+            s.lot_scale = None
             s.load_initial_stock(stock)
             s.reorder = reorder
             s.target = stock
@@ -323,13 +329,17 @@ class TrafficEngine:
             elif kind == "restock":
                 b = min(int(rng.integers(1, int(p["traffic.restock_batch_max"]) + 1)), s.target - s.count)
                 if b > 0:
-                    items = [s.draw_item(s.product) for _ in range(b)]
+                    if s.lot_scale is None:      # a new delivery lot: its mean box weight may differ
+                        lsd = float(p["items.lot_sd_pct"]) / 100
+                        s.lot_scale = 1.0 + float(rng.normal(0, lsd)) if lsd > 0 else 1.0
+                    items = [s.draw_item(s.product, s.lot_scale) for _ in range(b)]
                     if s.dates is not None:
                         if s.lot_open is None:
                             s.lot_open = s.dates.new_lot(s.items)
                         for it in items:
                             it.expiry, it.lot = s.lot_open
-                        s.ui_inputs.append((t, "restock", b))           # staff press "Restock" first
+                        if s.dates.chance("dates.p_restock_press"):     # staff press "Restock" first (usually)
+                            s.ui_inputs.append((t, "restock", b))
                         if s.dates.chance("dates.p_entry_restock"):
                             s.ui_inputs.append((t, "restock_date", s.lot_open[0]))
                     ev = s.interaction(t, "restock", add_items=items)
@@ -339,6 +349,7 @@ class TrafficEngine:
                         continue
                 s.restock_pending = False
                 s.lot_open = None
+                s.lot_scale = None
                 continue
             elif kind == "misplace_out":
                 if s.count == 0:
@@ -346,12 +357,14 @@ class TrafficEngine:
                 idx = int(rng.integers(len(s.items)))
                 it = s.items[idx]
                 s.interaction(t, "misplace_out", remove_items=[it])
-                self.push(t + rng.uniform(5, 60), payload, "misplace_in", it)
+                self.push(t + rng.uniform(p["traffic.misplace_delay_min_s"], p["traffic.misplace_delay_max_s"]),
+                          payload, "misplace_in", it)
             elif kind == "misplace_in":
                 ev = s.interaction(t, "misplace_in", add_items=[payload])
                 touched.add(si)
                 if rng.random() < p["traffic.misplace_fix_prob"]:
-                    self.push(ev.t_settle + rng.uniform(600, 7200), si, "fix", payload)
+                    self.push(ev.t_settle + rng.uniform(p["traffic.fix_delay_min_s"], p["traffic.fix_delay_max_s"]),
+                              si, "fix", payload)
                 continue
             elif kind == "fix":
                 if payload in s.foreign:
@@ -398,7 +411,8 @@ def simulate_setup(p: dict, unit, product: dict, rng, n_items: int | None = None
         r = rng.uniform(0.05, 0.2)
         tl.add_step(t, r, w)
         tau = rng.uniform(0.05, 0.3)
-        tl.add_wave(t + r, 6 * tau, damped_sine(rng.uniform(0.2, 1.0) * w, tau, rng.uniform(5, 15)))
+        tl.add_wave(t + r, 6 * tau, damped_sine(rng.uniform(0.2, 1.0) * w, tau,
+                                                rng.uniform(p["traffic.impact_freq_min_hz"], p["traffic.impact_freq_max_hz"])))
 
     def lift(t, w):
         tl.add_step(t, rng.uniform(0.1, 0.4), -w)

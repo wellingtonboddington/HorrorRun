@@ -6,7 +6,9 @@
     python run.py quick         100-run Monte Carlo + figures + report (~5 min)
     python run.py reproduce     everything: tests, scenarios, 1,000-run Monte Carlo, figures, report, viewer
     python run.py report        rebuild results/REPORT.md from the stored results
-    python run.py camera        camera vs weight vs both + expiry dates, 100 days (add --full for 1,000)
+    python run.py camera        camera vs weight vs both, 100 days (add --full for 1,000)
+    python run.py multiday      5 days in a row from one calibration: weight, camera, both + expiry dates
+                                (40 shelves; add --full for 200)
 """
 import os
 import subprocess
@@ -54,6 +56,12 @@ def main():
         run("-m", "experiments.camera_study", *([] if "--full" in sys.argv else ["--quick"]))
         run("-m", "experiments.figures")
         run("-m", "experiments.make_report")
+    elif cmd == "multiday":
+        if not has_compiler():
+            sys.exit(1)
+        run("-m", "experiments.multiday", *([] if "--full" in sys.argv else ["--quick"]))
+        run("-m", "experiments.figures")
+        run("-m", "experiments.make_report")
     elif cmd == "report":
         run("-m", "experiments.figures")
         run("-m", "experiments.make_report")
@@ -65,9 +73,11 @@ def main():
             run("-m", "experiments.run_scenarios", "10")
             run("-m", "experiments.run_all")
             run("-m", "experiments.camera_study")
+            run("-m", "experiments.multiday")
         else:
             run("-m", "experiments.run_all", "--quick")
             run("-m", "experiments.camera_study", "--quick")
+            run("-m", "experiments.multiday", "--quick")
         run("-m", "experiments.figures")
         run("-m", "experiments.make_report")
         if cmd == "reproduce":

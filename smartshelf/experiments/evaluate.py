@@ -8,8 +8,12 @@ import numpy as np
 from scipy import stats
 
 from core.slotcore import ALERT_NAMES, OK, RECONCILED
+from sim.config import load_params
 
 EVENT_KINDS_NONE = ("press", "bump")
+_EP = load_params()
+TRUTH_MIN_FRAC = float(_EP["evaluation.truth_min_frac"])   # smaller true changes are not counting events
+DISPLAY_POLL_S = float(_EP["evaluation.display_poll_s"])   # dashboard polling interval
 
 
 # ------------------------------------------------------------------ intervals
@@ -65,7 +69,7 @@ def displayed_count_at(events, initial, times):
 
 def score_slot(slot, res, initial_count, mu, capacity, reorder, internals=None, day_s=None):
     """Returns a dict of counts and lists for aggregation."""
-    truth = [e for e in slot.truth if e.kind not in EVENT_KINDS_NONE and abs(e.mass) >= 0.3 * mu]
+    truth = [e for e in slot.truth if e.kind not in EVENT_KINDS_NONE and abs(e.mass) >= TRUTH_MIN_FRAC * mu]
     all_events = res["events"]
     dets = [e for e in all_events if e[6] != RECONCILED]
     n_reconciled = len(all_events) - len(dets)
@@ -177,6 +181,10 @@ def aggregate(scores: list[dict], slot_days: int | None = None) -> dict:
                                  for a in ALERT_TYPES},
         "true_alerts_by_type": {a: sum(x["true_alerts"].get(a, 0) for x in scores) for a in ALERT_TYPES},
         "delay_p95_single": quantile_ci(sum((x["delays_single"] for x in scores), [])),
+        # on screen: the dashboard polls every DISPLAY_POLL_S, so add a uniform 0..poll wait (fixed RNG)
+        "delay_p95_display": quantile_ci(display_delays(sum((x["delays_single"] for x in scores), []))),
+        # every matched update, multi-box changes included (they wait add_hold_s longer)
+        "delay_p95_all": quantile_ci(sum((x["delays_all"] for x in scores), [])),
         "delay_median_single": float(np.median(sum((x["delays_single"] for x in scores), []) or [np.nan])),
         "misplace": wilson(s("misplace_detected"), s("misplace_total")),
         "misplace_total": s("misplace_total"),
@@ -185,11 +193,21 @@ def aggregate(scores: list[dict], slot_days: int | None = None) -> dict:
     return out
 
 
+def display_delays(delays, poll_s=None):
+    poll_s = DISPLAY_POLL_S if poll_s is None else poll_s
+    d = np.asarray(delays, dtype=float)
+    return list(d + np.random.default_rng(0).uniform(0.0, poll_s, len(d)))
+
+
 def passes(agg: dict) -> dict:
-    """Spec 9.3: the 95% CI bound must meet the target."""
-    return {
+    """Spec 9.3: the 95% CI bound must meet the target.  The delay is checked where the core
+    emits the update (single-box events, as tuned) AND on the dashboard screen."""
+    out = {
         "single_k_correct>=98%": agg["single_k_correct"][1] >= 0.98,
         "time_correct>=98%": agg["time_correct"][1] >= 0.98,
         "delay_p95<3s": agg["delay_p95_single"][2] < 3.0,
         "false_alerts<1/day": agg["false_alerts_total"][2] < 1.0,
     }
+    if "delay_p95_display" in agg:
+        out["delay_p95<3s on screen"] = agg["delay_p95_display"][2] < 3.0
+    return out

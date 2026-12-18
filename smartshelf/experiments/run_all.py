@@ -36,6 +36,11 @@ SWEEPS = [
     ("excitation", "power.option", ["B"]),
     ("noise_mode", "noise.mode", ["ar1"]),
     ("rate", "hx711.sample_rate_sps", [80]),
+    # added after the method review (2026-12-18): assumptions the results depend on
+    ("lot_sd", "items.lot_sd_pct", [0.5, 1.0, 2.0]),
+    ("dwell_max", "traffic.dwell_max_s", [8.0]),
+    ("hand_contact", "traffic.hand_contact_prob", [0.8, 1.0]),
+    ("traffic", "traffic.events_per_day", [60]),
 ]
 GRID_MU = [10, 30, 100, 300]
 GRID_GAMMA = [0.5, 1.0, 2.0, 3.0, 5.0]
@@ -76,7 +81,7 @@ def sweeps(n):
             agg, _ = run_condition(test_seeds(n), overrides={key: v})
             out[name].append({"value": v, "agg": agg})
             print(f"SWEEP {name}={v}: single {agg['single_k_correct'][0]*100:.2f}% time {agg['time_correct'][0]*100:.2f}% "
-                  f"p95 {agg['delay_p95_single'][0]:.2f}s false {agg['false_alerts_total'][0]:.3f} ({agg['seconds']:.0f}s)",
+                  f"p95 {agg['delay_p95_single'][0]:.2f}s screen {agg['delay_p95_display'][0]:.2f}s false {agg['false_alerts_total'][0]:.3f} ({agg['seconds']:.0f}s)",
                   flush=True)
         save(os.path.join(OUT, "sweeps.json"), out)
     return out
@@ -86,7 +91,8 @@ def grid(n):
     cells = []
     for mu in GRID_MU:
         for g in GRID_GAMMA:
-            agg, _ = run_condition(test_seeds(n, offset=200_000), overrides={"items.mu_g": mu, "items.gamma_pct": g})
+            # seeds 1,600,000+ (was 1,200,000+, which overlapped the camera study's test days)
+            agg, _ = run_condition(test_seeds(n, offset=600_000), overrides={"items.mu_g": mu, "items.gamma_pct": g})
             cells.append({"mu": mu, "gamma": g, "agg": agg})
             print(f"GRID mu={mu} gamma={g}: single {agg['single_k_correct'][0]*100:.2f}% all {agg['all_k_correct'][0]*100:.2f}%"
                   f" time {agg['time_correct'][0]*100:.2f}%", flush=True)
@@ -120,12 +126,12 @@ def _abs_cell(args):
     e = np.array(errs)
     return {"gamma": gamma, "n": n_items, "reps": reps, "correct": correct, "emp_sd": float(e.std(ddof=1)),
             "emp_bias": float(e.mean()), "pred_sd_median": float(np.median(pred)),
-            "theory_sd": abs_count_sd(n_items, gamma / 100, int(p["items.calib_p"]), 0.35, mu)}
+            "theory_sd": abs_count_sd(n_items, gamma / 100, int(p["items.calib_p"]), p["evaluation.sigma_m_typical_g"], mu)}
 
 
 def abs_counting(reps):
     p = load_params()
-    cap_items = int(0.8 * float(p["loadcell.capacity_g"]) / float(p["items.mu_g"]))
+    cap_items = int(float(p["items.stock_cap_frac"]) * float(p["loadcell.capacity_g"]) / float(p["items.mu_g"]))
     ns = [n for n in [1, 5, 10, 20, 30, 50, 75, 100, 133] if n <= cap_items]
     jobs = []
     for gi, g in enumerate(GRID_GAMMA):
@@ -133,7 +139,8 @@ def abs_counting(reps):
             jobs.append((g, n_, reps, 3_000_000 + 100_000 * gi + 1_000 * ni))
     with Pool() as pool:
         cells = pool.map(_abs_cell, jobs)
-    nmax = {g: abs_count_nmax(g / 100, int(p["items.calib_p"]), 0.35, float(p["items.mu_g"])) for g in GRID_GAMMA}
+    sm = float(p["evaluation.sigma_m_typical_g"])
+    nmax = {g: abs_count_nmax(g / 100, int(p["items.calib_p"]), sm, float(p["items.mu_g"])) for g in GRID_GAMMA}
     save(os.path.join(OUT, "abs_counting.json"), {"reps": reps, "mu_g": p["items.mu_g"], "cells": cells,
                                                   "nmax_pred_sd_0.19": nmax})
     print("ABS", [(c["gamma"], c["n"], round(c["correct"] / c["reps"], 3), round(c["emp_sd"], 3), round(c["theory_sd"], 3))
@@ -143,7 +150,7 @@ def abs_counting(reps):
 def tables():
     """Setup-time numbers per product (spec 6.4/6.5): n_max for the absolute check, k band limit, look-alikes."""
     cat = load_products()
-    sm = 0.35   # typical measured sigma_m at the nominal condition (see nominal.json calibrations)
+    sm = float(load_params()["evaluation.sigma_m_typical_g"])   # typical measured sigma_m at nominal
     rows = []
     for pid in ["A", "B", "C", "D"]:
         pr = cat[pid]

@@ -70,8 +70,9 @@ def run_day(seed: int, overrides: dict | None = None, n_slots: int = 1, product_
     d = derive(p)
     if stock is None:
         stock = int(p["items.stock"])
-    # never load more than 80% of capacity (ASSUMPTION; matters for heavy items)
-    stock = int(min(stock, max(1, math.floor(0.8 * d.capacity_g / max(pr["mu_g"] for pr in prods)))))
+    # never load more than items.stock_cap_frac of capacity (ASSUMPTION; matters for heavy items)
+    cap = float(p["items.stock_cap_frac"])
+    stock = int(min(stock, max(1, math.floor(cap * d.capacity_g / max(pr["mu_g"] for pr in prods)))))
     slots = simulate_day(p, prods, rng, stock, misplace=misplace, date_seed=date_seed)
     cals = [calibrate_slot(p, s, rng) for s in slots]
     out = {"seed": seed, "stock": stock, "fs": d.fs, "slots": []}

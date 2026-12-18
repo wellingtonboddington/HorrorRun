@@ -7,6 +7,6 @@ products:
   C: {name: "Product C",              mu_g: 70,  gamma_pct: 2.0, tag: ASSUMPTION}
   D: {name: "Product D (large box)",  mu_g: 180, gamma_pct: 2.0, tag: ASSUMPTION}
   # Scenario-only products
-  A2: {name: "Look-alike of A",       mu_g: 30.3, gamma_pct: 2.0, tag: ASSUMPTION, note: "near-identical weight (scenario 7)"}
+  A2: {name: "Look-alike of A",       mu_g: 30.3, gamma_pct: 2.0, tag: ASSUMPTION, lookalike_of: A, note: "near-identical weight and package (scenario 7)"}
   S15: {name: "Small sachet box",      mu_g: 15,  gamma_pct: 2.0, tag: ASSUMPTION, note: "scenario 13 (slow slide)"}
   M60: {name: "Double of A",          mu_g: 60,  gamma_pct: 2.0, tag: ASSUMPTION, note: "whole multiple of A (scenario 14)"}

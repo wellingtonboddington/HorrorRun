@@ -20,7 +20,7 @@ from collections import Counter
 
 import numpy as np
 
-from core.slotcore import OK, RECONCILED, UNKNOWN, MISPLACED, rnd
+from core.slotcore import EV_OFFSET_MATCH, OK, RECONCILED, UNKNOWN, MISPLACED, rnd
 
 LOW_STOCK, UNKNOWN_CHANGE, POSSIBLE_MISPLACE, RECOUNT_NEEDED = 1, 2, 3, 4
 AMBIG = 1
@@ -161,13 +161,19 @@ class FusedCounter(_Base):
         ll += phantoms * math.log(max(c["p_phantom"], 1e-3))
         return ll
 
+    def _k_prior(self, k, restock):
+        a = abs(k)
+        if a <= 1 or (restock and 0 < k <= 5):
+            return 0.0
+        return math.log(self.f["k_prior_multi"] if a <= 5 else self.f["k_prior_large"])
+
     def _decide(self, delta, rep, restock=False):
         """Returns (k, F, posterior, resid_z) for the most likely explanation of one hand visit."""
         mu = self.mu
         k_w = rnd(delta / mu)
-        K = set(range(k_w - 2, k_w + 3))
+        k_cam = None
         if rep is not None:
-            K.add(rep.get((self.own, 1), 0) - rep.get((self.own, -1), 0))
+            k_cam = rep.get((self.own, 1), 0) - rep.get((self.own, -1), 0)
         # every explanation is always on the table; the camera's report only re-weights them
         Fs = [{}]
         for pid in self.catalog:
@@ -184,19 +190,31 @@ class FusedCounter(_Base):
                     Fs.append({(pid, d): m})
         pm = self.f["p_misplace_prior"] * (0.1 if restock else 1.0)   # staff pressed "Restock"
         cand = []
-        for k in K:
-            if self.count + k < 0:
-                continue
-            for F in Fs:
+        for F in Fs:
+            # own-box counts near what the weight left over after this explanation's other boxes
+            kf = rnd((delta - self._mass(0, F)) / mu)
+            K = set(range(kf - 1, kf + 2))
+            if not F:
+                K |= set(range(k_w - 2, k_w + 3))
+            if k_cam is not None:
+                K.add(k_cam)
+            for k in K:
+                if self.count + k < 0:
+                    continue
                 v = self._var(k, F)
                 r = delta - self._mass(k, F)
                 lw = -0.5 * r * r / v - 0.5 * math.log(2 * math.pi * v)
-                lp = math.log(1 - pm) if not F else len(F) * math.log(pm)
+                lp = math.log(1 - pm) if not F else 0.0
                 for (pid, d), m in F.items():
-                    if d < 0 and self.foreign.count(pid) < m:
-                        lp += math.log(pm)              # never seen arriving
+                    if d < 0 and self.foreign.count(pid) >= m:
+                        lp += m * math.log(self.f["p_remove_known_prior"])   # a misplaced box we know of
+                    elif d < 0:
+                        lp += 2 * m * math.log(pm)      # never seen arriving
+                    else:
+                        lp += m * math.log(pm)          # each misplaced box is a rare event
                 if F and k != 0 and any((d > 0) != (k > 0) for (_, d) in F):
                     lp += math.log(0.1)          # boxes out AND another product in, in one visit: rare
+                lp += self._k_prior(k, restock)
                 cand.append((lw + self._cam_ll(k, F, rep) + lp, k, F, abs(r) / math.sqrt(v)))
         if not cand:                            # nothing possible (e.g. a removal from an empty slot)
             return 0, {}, 0.0, float("inf")
@@ -233,6 +251,18 @@ class FusedCounter(_Base):
                 groups.append((os_, ws))
             else:
                 groups += [([o], []) for o in os_] + [([], [e]) for e in ws]
+        # a hand that rested on the plate: the core reports an unexplained change, then (within
+        # unknown_hold_s) a change that undoes it plus/minus boxes.  Decide the two together.
+        groups.sort(key=lambda g: min([e[0] for e in g[1]] + [o.t0 for o in g[0]]))
+        hold = float(self.P.get("unknown_hold_s", 10.0))
+        merged = []
+        for g in groups:
+            if (merged and g[1] and g[1][0][8] & EV_OFFSET_MATCH and merged[-1][1]
+                    and merged[-1][1][-1][6] == UNKNOWN and g[1][0][0] - merged[-1][1][-1][2] <= hold):
+                merged[-1] = (merged[-1][0] + g[0], merged[-1][1] + g[1])
+            else:
+                merged.append(g)
+        groups = merged
         items = []
         for os_, ws in groups:
             o = None
@@ -368,34 +398,47 @@ class FusedCounter(_Base):
 class DateLedger:
     """What the system believes the expiry dates of the boxes in a slot are.
 
-    Removals: dates the camera read, else the earliest known date (customers mostly take the
-    oldest box).  Additions after a staff "Restock" press: the date staff keyed in, else unknown.
-    Other additions are returns: a date the camera read or staff checked, else the date of the
-    box most recently taken out.
+    Every box keeps the order it was put on the shelf in.  Removals: a date the camera read,
+    else the box most likely to be taken first: the earliest known date, unless a box of
+    unknown date went on the shelf before that box (then the unknown one, first in first
+    out), so boxes of unknown date leave the ledger as the stock turns over.
+    Additions after a staff "Restock" press: the date staff keyed in, else a date the camera
+    read, else unknown.  Other additions are returns: a date the camera read or staff
+    checked, else the date of the box most recently taken out.
     """
 
     def __init__(self, dates):
-        self.d = Counter(dates)
+        self.boxes = [[d, i] for i, d in enumerate(dates)]    # [date or None, shelf order]
+        self.seq = len(self.boxes)
         self.taken = []
 
+    @property
+    def d(self):
+        return Counter(b[0] for b in self.boxes)
+
     def total(self):
-        return sum(self.d.values())
+        return len(self.boxes)
+
+    def _put(self, date):
+        self.boxes.append([date, self.seq])
+        self.seq += 1
 
     def _take_one(self, date=None):
-        if date is not None and self.d.get(date, 0) > 0:
-            pick = date
-        else:
-            known = [x for x, n in self.d.items() if n > 0 and x is not None]
-            if known:
-                pick = min(known)
-            elif self.d.get(None, 0) > 0:
-                pick = None
-            else:
+        pick = None
+        if date is not None:
+            same = [b for b in self.boxes if b[0] == date]
+            if same:
+                pick = min(same, key=lambda b: b[1])
+        if pick is None:
+            known = [b for b in self.boxes if b[0] is not None]
+            unknown = [b for b in self.boxes if b[0] is None]
+            k = min(known, key=lambda b: (b[0], b[1])) if known else None
+            u = min(unknown, key=lambda b: b[1]) if unknown else None
+            if k is None and u is None:
                 return
-        self.d[pick] -= 1
-        if self.d[pick] == 0:
-            del self.d[pick]
-        self.taken.append(pick)
+            pick = u if (k is None or (u is not None and u[1] < k[1])) else k
+        self.boxes.remove(pick)
+        self.taken.append(pick[0])
 
     def remove(self, k, read=()):
         read = [x for x in read if x is not None][:k]
@@ -407,22 +450,27 @@ class DateLedger:
     def add(self, k, restock_date="none", read=(), verified=None):
         read = [x for x in read if x is not None]
         for i in range(k):
-            if restock_date != "none":              # a restock: keyed date or unknown
-                self.d[restock_date] += 1
+            if restock_date != "none":              # a restock: keyed date, else read, else unknown
+                self._put(restock_date if restock_date is not None else (read[i] if i < len(read) else None))
             elif i < len(read):
-                self.d[read[i]] += 1
+                self._put(read[i])
             elif verified is not None and i == 0:
-                self.d[verified] += 1
+                self._put(verified)
             else:
-                self.d[self.taken.pop() if self.taken else None] += 1
+                self._put(self.taken.pop() if self.taken else None)
 
     def score(self, truth_dates):
+        """(share of boxes with the right date, earliest date right with no unknown boxes,
+        earliest KNOWN date right)."""
         t = Counter(truth_dates)
         n = sum(t.values())
-        overlap = sum(min(v, self.d.get(x, 0)) for x, v in t.items())
-        known = [x for x, v in self.d.items() if v > 0 and x is not None]
-        earliest_ok = bool(t) and bool(known) and min(known) == min(t) and self.d.get(None, 0) == 0
-        return (overlap / n if n else 1.0), (earliest_ok if t else True)
+        d = self.d
+        overlap = sum(min(v, d.get(x, 0)) for x, v in t.items())
+        known = [x for x, v in d.items() if v > 0 and x is not None]
+        if not t:
+            return 1.0, True, True
+        earliest_known = bool(known) and min(known) == min(t)
+        return overlap / n, earliest_known and d.get(None, 0) == 0, earliest_known
 
 
 def replay_dates(changes, ui_inputs, initial_dates, use_entry=True, use_verify=False, use_ocr=True,
