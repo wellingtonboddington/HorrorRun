@@ -5,6 +5,8 @@ existing shelves, count boxes by weight, and show quantity, status and alerts on
 implements spec v2: a physics-based simulator, the counting logic (Python reference + identical C++ core for the
 ESP32), tests, Monte Carlo experiments, ESP32 firmware with a Wokwi diagram, and a live dashboard.
 
+**The spec:** [`SPEC.md`](SPEC.md) (v3: v2 plus visual sensors and expiry dates).
+
 **Results so far:** see [`results/REPORT.md`](results/REPORT.md). Under the nominal (assumed) condition, all four
 pass targets are met on 1,000 test days, and the same holds with 4 slots and misplacements. The report also lists
 what fails and what is still an assumption.

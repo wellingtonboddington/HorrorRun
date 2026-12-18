@@ -104,3 +104,17 @@ def test_replay_dates_uses_staff_inputs():
     assert out[0][0] == 1.0
     out2 = replay_dates(changes, ui, [100], use_entry=False, check_times=[200], truth_at=lambda t: [100, 365, 365])
     assert out2[0][0] < 0.5
+
+
+def test_fusion_restock_with_a_misnamed_box_keeps_the_count():
+    # spec v3 scenario 22: staff restock 3 boxes; the camera names one of them as product D
+    ws = [wev(100, 90.6, k=3)]
+    o = CamObs(99, 104, 105, [("A", 1, None), ("D", 1, None), ("A", 1, None)], t_seen=105)
+    f = fused(ws, [o], restock=[99.0])
+    assert f.count == 23 and not f.foreign and not any(a[1] == 3 for a in f.alerts)
+
+
+def test_fusion_camera_dropout_falls_back_to_weight():
+    # spec v3 scenario 21: the camera lost the visit entirely
+    f = fused([wev(100, -30.2, k=-1)], [])
+    assert f.count == 19 and not f.alerts
