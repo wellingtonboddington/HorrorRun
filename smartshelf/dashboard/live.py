@@ -23,6 +23,19 @@ from sim.model import FixedNoiseRenderer, dT_for
 from sim.shelf import TrafficEngine, simulate_setup
 
 PRODUCTS = ["A", "B", "C", "D"]
+NAME_BYTES = 47   # the ESP32 stores 48 bytes per name, with the terminating 0
+
+
+def clean_slot_name(text):
+    """Same rules as firmware/src/slotname.h: no control characters, \" and \\ become ',
+    trimmed, at most NAME_BYTES bytes of UTF-8 without splitting a character."""
+    if not isinstance(text, str):
+        return ""
+    s = "".join(("'" if ch in "\"\\" else ch) for ch in text if ord(ch) >= 0x20 and ord(ch) != 0x7F)
+    s = s.lstrip(" ")
+    while len(s.encode("utf-8")) > NAME_BYTES:
+        s = s[:-1]
+    return s.rstrip(" ")
 ACTIONS = {"take1": "single", "take3": "multi", "return1": "return", "press": "press", "bump": "bump",
            "misplace": "misplace_out", "restock": "restock", "disconnect": "disconnect"}
 
@@ -52,6 +65,8 @@ class LiveShelf:
         prods = [cat[k] for k in PRODUCTS]
         self.eng = TrafficEngine(p, prods, rng, stock=int(p["items.stock"]), misplace=True)
         self.slots = self.eng.slots
+        if not hasattr(self, "names"):              # names typed by staff survive into the next day
+            self.names = [s.product["name"] for s in self.slots]
         cals = []
         for s in self.slots:
             su = simulate_setup(p, s.unit, s.product, rng)
@@ -142,7 +157,7 @@ class LiveShelf:
             return f"{a[2]:+.1f} g fits no whole number of items"
         if name == "POSSIBLE_MISPLACE":
             pid = int(a[2])
-            return f"looks like product {PRODUCTS[pid] if 0 <= pid < 4 else pid} ({a[3]:.0f} g)"
+            return f"looks like {self.names[pid] if 0 <= pid < 4 else pid} ({a[3]:.0f} g)"
         if name == "RECOUNT_NEEDED":
             return {1: "ambiguous multi-item change", 2: f"absolute weight says {int(a[3])}",
                     3: "changed while offline"}.get(int(a[2]), "")
@@ -188,6 +203,14 @@ class LiveShelf:
         with self.lock:
             self.cores[self._slot_index(slot)].set_count(self.t, n)
 
+    def set_name(self, slot, name):
+        clean = clean_slot_name(name)
+        if not clean:
+            raise ValueError("name must be some text")
+        with self.lock:
+            self.names[self._slot_index(slot)] = clean
+        return clean
+
     def confirm_empty(self, slot):
         with self.lock:
             self.cores[self._slot_index(slot)].confirm_empty(self.t)
@@ -199,7 +222,7 @@ class LiveShelf:
             for i, c in enumerate(self.cores):
                 s = self.slots[i]
                 slots.append({
-                    "id": i + 1, "product": PRODUCTS[i], "name": s.product["name"], "count": c.count,
+                    "id": i + 1, "product": PRODUCTS[i], "name": self.names[i], "count": c.count,
                     "uncertain": bool(c.uncertain), "state": STATE_NAMES[c.state], "fault": bool(c.fault),
                     "weight_g": round(c.mean, 1), "reorder": s.reorder, "low": c.count <= s.reorder,
                     "mu_hat_g": round(self.cals[i]["mu_hat"], 2), "capacity_g": c.capacity,

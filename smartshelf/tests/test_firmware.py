@@ -38,3 +38,43 @@ def test_pins_are_safe_for_wroom32():
     assert dt == [16, 18, 25, 32] and sck == [17, 19, 26, 33]
     for p in dt + sck:
         assert p not in (0, 2, 5, 12, 15) and not 6 <= p <= 11
+
+
+NAME_CASES = ["Biogesic 500 mg", '  Neozep "Forte" \\ tabs\there', "Ibuprofeno Niño 200 mg x 10 tablets",
+              "\x01\x02  ", "", "ñ" * 30, "a" * 60, "Paracetamol 500mg — box of 100"]
+
+
+@pytest.mark.skipif(not shutil.which("g++"), reason="no g++")
+def test_slot_names_are_cleaned_the_same_on_esp32_and_simulator(tmp_path):
+    """firmware/src/slotname.h and dashboard.live.clean_slot_name must agree, and the JSON reader
+    must get back what a browser's JSON.stringify sends."""
+    import json
+    from dashboard.live import clean_slot_name
+    src = tmp_path / "t.cpp"
+    src.write_text("""#include <stdio.h>
+#include "slotname.h"
+int main(int c, char** v) {
+  (void)c;
+  char out[48], raw[160];
+  if (v[1][0] == 'j') {
+    if (!json_string_field(v[2], "name", raw, sizeof raw)) return 3;
+    clean_slot_name(raw, out, sizeof out);
+  } else {
+    clean_slot_name(v[2], out, sizeof out);
+  }
+  fputs(out, stdout);
+  return 0;
+}
+""")
+    exe = tmp_path / "t"
+    subprocess.check_call(["g++", "-std=c++17", "-Wall", "-Werror", "-I", os.path.join(ROOT, "firmware", "src"),
+                           str(src), "-o", str(exe)])
+    for case in NAME_CASES:
+        want = clean_slot_name(case)
+        assert len(want.encode("utf-8")) <= 47 and '"' not in want and "\\" not in want
+        got = subprocess.run([str(exe), "c", case], capture_output=True).stdout.decode("utf-8")
+        assert got == want, (case, got, want)
+        body = json.dumps({"name": case}, ensure_ascii=False)
+        got = subprocess.run([str(exe), "j", body], capture_output=True).stdout.decode("utf-8")
+        assert got == want, (case, got, want)
+    assert subprocess.run([str(exe), "j", '{"n": 3}'], capture_output=True).returncode == 3

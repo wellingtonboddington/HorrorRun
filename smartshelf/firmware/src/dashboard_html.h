@@ -159,9 +159,12 @@ function buildCards(state) {
     for (const [a, label] of ACTIONS) actions.append(el("button", { onclick: () => api("/api/sim/action", { slot: s.id, action: a }) }, label));
     const kit = el("div", { class: "actions" },
       el("button", { onclick: () => { const n = prompt("Counted by hand: how many boxes are in slot " + s.id + "?"); if (n !== null && n !== "") api(`/api/slot/${s.id}/recount`, { n: parseInt(n, 10) }); } }, "Enter recount"),
-      el("button", { onclick: () => api(`/api/slot/${s.id}/empty`, {}) }, "Confirm empty"));
+      el("button", { onclick: () => api(`/api/slot/${s.id}/empty`, {}) }, "Confirm empty"),
+      el("button", { onclick: () => { const cur = lastState ? lastState.slots.find(x => x.id === s.id).name : s.name;
+        const n = prompt("Product in slot " + s.id + " (name as on the box):", cur);
+        if (n !== null && n.trim() !== "") api(`/api/slot/${s.id}/name`, { name: n.trim() }).then(poll); } }, "Rename"));
     const card = el("section", { class: "card", id: "slot" + s.id },
-      el("div", { class: "row" }, el("h2", {}, `Slot ${s.id} · ${s.name}`), el("span", { class: "chip", "data-f": "state" }, "")),
+      el("div", { class: "row" }, el("h2", {}, `Slot ${s.id} · `, el("span", { "data-f": "name" }, s.name)), el("span", { class: "chip", "data-f": "state" }, "")),
       el("div", { class: "qty", "data-f": "qty" }, "-"),
       el("div", { class: "row" }, el("span", { class: "muted", "data-f": "sub" }, ""), el("span", { "data-f": "badges", class: "row" })),
       el("div", { class: "truth" + (isSim ? "" : " hidden"), "data-f": "truth" }, ""),
@@ -247,6 +250,7 @@ function renderState(st) {
   if (!$("#slot1")) buildCards(st);
   for (const s of st.slots) {
     const c = $("#slot" + s.id); if (!c) continue;
+    $("[data-f=name]", c).textContent = s.name;
     $("[data-f=qty]", c).textContent = s.count;
     $("[data-f=state]", c).textContent = STATE_LABEL[s.state] || s.state;
     $("[data-f=sub]", c).textContent = `boxes · ${s.weight_g.toFixed(0)} g on plate · item ≈ ${s.mu_hat_g} g`;

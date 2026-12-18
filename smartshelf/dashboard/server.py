@@ -8,6 +8,7 @@ Serves dashboard/index.html and the same JSON API the ESP32 firmware serves:
     GET  /api/history?window=120[&since=t]   weight trace per slot (only points after t if given)
     POST /api/slot/<id>/recount     {"n": 20}
     POST /api/slot/<id>/empty
+    POST /api/slot/<id>/name        {"name": "Biogesic 500 mg"}
 Simulator only (the ESP32 does not have these):
     GET  /api/sim                   ground truth, speed
     POST /api/sim/action            {"slot": 1, "action": "take1|take3|return1|press|bump|misplace|restock|disconnect"}
@@ -104,6 +105,8 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) == 4 and parts[:2] == ["api", "slot"] and parts[3] == "empty":
                 SHELF.confirm_empty(int(parts[2]))
                 return self._json({"ok": True})
+            if len(parts) == 4 and parts[:2] == ["api", "slot"] and parts[3] == "name":
+                return self._json({"ok": True, "name": SHELF.set_name(int(parts[2]), b.get("name"))})
         except (KeyError, ValueError, IndexError, TypeError) as e:
             return self._json({"error": str(e)}, 400)
         self._json({"error": "not found"}, 404)

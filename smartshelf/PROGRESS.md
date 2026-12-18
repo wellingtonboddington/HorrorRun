@@ -207,3 +207,13 @@ Candidate fix (not tested): a conservative σ̂.
 | Ablation (hands slide) | tuning 0-199 | False alerts 0.06/day frozen core, 0.42 without alert hold and add-hold; single-box 98.69 % vs 98.45 % |
 
 The replay viewer's day (seed 2026) is identical with the fixed core, so the 30-second clip still matches it.
+
+## Product names per slot (2026-12-18, at the project owner's request)
+
+Staff type each slot's product name once: `name s <text>` on the ESP32's serial monitor, or the **Rename** button on
+the dashboard (`POST /api/slot/<id>/name`, also in the simulated dashboard). The name shows on the slot's card and in
+POSSIBLE_MISPLACE alerts ("looks like <name of that slot's product>"). Names are cleaned before they are stored
+(control characters dropped, `"` and `\` become `'`, at most 47 bytes of UTF-8 cut on a character boundary), the same
+way in `firmware/src/slotname.h` and `dashboard/live.py`; a test compiles the C++ and checks both agree, including the
+JSON reader. The stored settings block grew (24 → 48 bytes for the name), so a board set up with older firmware would
+start uncalibrated once; no board has been set up yet. Both PlatformIO builds pass; 123 tests pass.

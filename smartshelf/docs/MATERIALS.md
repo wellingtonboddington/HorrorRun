@@ -9,9 +9,10 @@ study, and mark those prices MEASURED.
 
 ## How product names get onto the board
 
-* **Each slot's product name is typed in once, at setup** ("Slot 1 = Biogesic 500 mg, box of 10"). The dashboard
-  shows that name next to the count. Weight alone is enough for this; the camera is not needed to name the
-  slot's own product.
+* **Each slot's product name is typed in once, at setup**: `name 1 Biogesic 500 mg (box of 10)` on the ESP32's serial
+  monitor, or the **Rename** button on the slot's card in the dashboard. The dashboard shows that name next to the
+  count, and a wrong-product alert names the product it looks like. Weight alone is enough for this; the camera is
+  not needed to name the slot's own product.
 * **The camera names what does not belong.** When a box of another product lands in a slot, the camera tells which
   product it is ("a Neozep box is in the Biogesic slot"). It also reads expiry dates.
 * **To recognise products, the camera has to learn each package.** Take about 50-100 photos of every product's box,

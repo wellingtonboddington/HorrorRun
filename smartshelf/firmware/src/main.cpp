@@ -12,6 +12,7 @@
 //   count s <n>                 enter a hand recount (n >= 0)
 //   empty s                     confirm the slot is empty (re-zero)
 //   reorder s <n>               LOW_STOCK level
+//   name s <product name>       the product shown on the dashboard, e.g. name 1 Biogesic 500 mg (up to 47 bytes)
 //   forget s                    erase the slot's stored state and calibration
 // A slot that was never calibrated is not run (no counts, no alerts) until 'done s'.
 #include <Arduino.h>
@@ -26,13 +27,14 @@
 #include "dashboard_html.h"
 #include "hx711.h"
 #include "slotcore.h"
+#include "slotname.h"
 
 struct SlotConf {
   SSCal cal;
   float capacity_g;
   int32_t reorder;
   int32_t calibrated;
-  char name[24];
+  char name[48];   // product name typed by staff (47 bytes of UTF-8)
 };
 
 static HX711Reader hx[N_SLOTS];
@@ -155,6 +157,15 @@ static void save_conf(int s) {
   prefs.begin(ns, false);
   prefs.putBytes("conf", &conf[s], sizeof(SlotConf));
   prefs.end();
+}
+
+// Product name typed by staff; cleaned so it is safe inside the JSON the dashboard reads.
+static bool set_slot_name(int s, const char* text) {
+  char tmp[sizeof(conf[0].name)];
+  if (clean_slot_name(text, tmp, sizeof(tmp)) == 0) return false;
+  memcpy(conf[s].name, tmp, sizeof(tmp));
+  save_conf(s);
+  return true;
 }
 
 static void load_conf(int s) {
@@ -375,6 +386,15 @@ static void handle_command(String line) {
   else if (c == "count" && slot_ok && count_ok) { core[s].set_count(now_s(), (int)v); persist(s, true); }
   else if (c == "empty" && slot_ok) { core[s].confirm_empty(now_s()); persist(s, true); }
   else if (c == "reorder" && slot_ok && count_ok) { conf[s].reorder = (int)v; save_conf(s); start_core(s, core[s].count, true); }
+  else if (c == "name" && slot_ok) {
+    char word[16];
+    int ss = 0, off = 0;
+    sscanf(line.c_str(), "%15s %d %n", word, &ss, &off);
+    if (off > 0 && set_slot_name(s, line.c_str() + off))
+      Serial.printf("slot %d is now '%s'\n", s + 1, conf[s].name);
+    else
+      Serial.println("usage: name s <product name>, e.g. name 1 Biogesic 500 mg");
+  }
   else if (c == "forget" && slot_ok) {
     char ns[16];
     snprintf(ns, sizeof(ns), "slot%d", s + 1);
@@ -385,7 +405,7 @@ static void handle_command(String line) {
     cj.active[s] = false;
     default_conf(s);
     start_core(s, 0, false);
-  } else Serial.println("commands: status | tare s | ref s g | item s | done s count | cancel s | count s n | empty s | reorder s n | forget s");
+  } else Serial.println("commands: status | tare s | ref s g | item s | done s count | cancel s | count s n | empty s | reorder s n | name s text | forget s");
 }
 
 // ------------------------------------------------------------------ web API (same as dashboard/server.py)
@@ -421,9 +441,15 @@ static void api_state() {
   j += "],\"alerts\":[";
   for (int i = 0; i < al_n; i++) {
     const AlLog& L = allog[(al_head + al_n - 1 - i) % LOGN];
-    char b[200];
-    snprintf(b, sizeof(b), "%s{\"t\":%.1f,\"clock\":\"%s\",\"slot\":%d,\"type\":\"%s\",\"detail\":\"a=%.1f b=%.1f\"}",
-             i ? "," : "", L.a.t, clock_str(L.a.t).c_str(), L.slot, ALERT_NAMES[L.a.code], L.a.a, L.a.b);
+    char d[96];
+    int pid = (int)L.a.a;   // POSSIBLE_MISPLACE: a = product id (1-based slot), b = grams
+    if (L.a.code == SS_POSSIBLE_MISPLACE && pid >= 1 && pid <= N_SLOTS)
+      snprintf(d, sizeof(d), "looks like %s (%.0f g)", conf[pid - 1].name, L.a.b);
+    else
+      snprintf(d, sizeof(d), "a=%.1f b=%.1f", L.a.a, L.a.b);
+    char b[280];
+    snprintf(b, sizeof(b), "%s{\"t\":%.1f,\"clock\":\"%s\",\"slot\":%d,\"type\":\"%s\",\"detail\":\"%s\"}",
+             i ? "," : "", L.a.t, clock_str(L.a.t).c_str(), L.slot, ALERT_NAMES[L.a.code], d);
     j += b;
   }
   j += "]}";
@@ -477,7 +503,7 @@ static void api_history() {
 }
 
 static void api_slot_post() {
-  // /api/slot/<id>/recount  {"n": 20}   or   /api/slot/<id>/empty
+  // /api/slot/<id>/recount  {"n": 20}   or   /api/slot/<id>/empty   or   /api/slot/<id>/name {"name": "..."}
   String u = web.uri();
   int s = u.substring(10).toInt() - 1;
   if (s < 0 || s >= N_SLOTS) return web.send(400, "application/json", "{\"error\":\"slot\"}");
@@ -496,6 +522,12 @@ static void api_slot_post() {
     core[s].set_count(now_s(), (int32_t)n);
   } else if (u.endsWith("/empty")) {
     core[s].confirm_empty(now_s());
+  } else if (u.endsWith("/name")) {
+    // /api/slot/<id>/name  {"name": "Biogesic 500 mg"}
+    char raw[160];
+    if (!json_string_field(web.arg("plain").c_str(), "name", raw, sizeof(raw)) || !set_slot_name(s, raw))
+      return web.send(400, "application/json", "{\"error\":\"name must be some text\"}");
+    return web.send(200, "application/json", "{\"ok\":true}");
   } else {
     return web.send(404, "application/json", "{\"error\":\"not found\"}");
   }

@@ -151,4 +151,7 @@ Wiring for ESP32-WROOM-32 (not WROVER/S3/C3):
 Power option A (preferred): an HX711 module with separate VCC (5 V, analog) and VDD (3.3 V, digital). A single-pin
 module at 5 V would drive DOUT above the ESP32's 3.3 V limit. Calibrate each slot over the serial monitor (115200
 baud): `tare 1`, then `ref 1 1000` with a known 1 kg mass, then `item 1` for each of 25 boxes, then
-`done 1 <count>`. The bench-test protocol is in spec section 11 and in `results/REPORT.md`.
+`done 1 <count>`. Give each slot its product's name, as on the box: `name 1 Biogesic 500 mg (box of 10)` over serial,
+or the **Rename** button on the dashboard (up to 47 bytes; the simulated dashboard has the same button). The name shows
+on the slot's card and in wrong-product alerts ("looks like Neozep Forte"). The bench-test protocol is in spec
+section 11 and in `results/REPORT.md`.
