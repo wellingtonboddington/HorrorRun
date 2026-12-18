@@ -129,6 +129,8 @@ def score_slot(slot, res, initial_count, mu, capacity, reorder, internals=None, 
                 int(slot.true_count_at(np.array([t + 0.01]))[0])
         elif name == "SENSOR_FAULT":
             ok = bool((~slot.tl.valid).any() or slot.tl.rail.any())
+        elif name == "SLOT_BUSY":
+            ok = False   # the simulated days have no endless vibration: any SLOT_BUSY counts as false
         elif name == "OVERLOAD":
             i1 = int(t * slot.fs)
             i0 = max(0, i1 - int(3 * slot.fs))
@@ -155,7 +157,8 @@ def score_slot(slot, res, initial_count, mu, capacity, reorder, internals=None, 
     }
 
 
-ALERT_TYPES = ["LOW_STOCK", "UNKNOWN_CHANGE", "POSSIBLE_MISPLACE", "RECOUNT_NEEDED", "SENSOR_FAULT", "OVERLOAD"]
+ALERT_TYPES = ["LOW_STOCK", "UNKNOWN_CHANGE", "POSSIBLE_MISPLACE", "RECOUNT_NEEDED", "SENSOR_FAULT", "OVERLOAD",
+               "SLOT_BUSY"]
 
 
 def aggregate(scores: list[dict], slot_days: int | None = None) -> dict:

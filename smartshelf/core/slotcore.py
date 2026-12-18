@@ -21,12 +21,14 @@ STATE_NAMES = ["WARMUP", "STABLE", "ACTIVE", "SETTLING", "FAULT"]
 OK, AMBIGUOUS, UNKNOWN, MISPLACED, CLEARED, RECONCILED = 0, 1, 2, 3, 4, 5
 STATUS_NAMES = ["OK", "AMBIGUOUS", "UNKNOWN", "MISPLACED", "CLEARED", "RECONCILED"]
 # alerts
-LOW_STOCK, UNKNOWN_CHANGE, POSSIBLE_MISPLACE, RECOUNT_NEEDED, SENSOR_FAULT, OVERLOAD = 1, 2, 3, 4, 5, 6
+LOW_STOCK, UNKNOWN_CHANGE, POSSIBLE_MISPLACE, RECOUNT_NEEDED, SENSOR_FAULT, OVERLOAD, SLOT_BUSY = 1, 2, 3, 4, 5, 6, 7
 ALERT_NAMES = {1: "LOW_STOCK", 2: "UNKNOWN_CHANGE", 3: "POSSIBLE_MISPLACE", 4: "RECOUNT_NEEDED",
-               5: "SENSOR_FAULT", 6: "OVERLOAD"}
+               5: "SENSOR_FAULT", 6: "OVERLOAD", 7: "SLOT_BUSY"}
 # alert detail codes (field a)
 FAULT_NODATA, FAULT_RAIL, FAULT_STUCK, FAULT_NEGATIVE = 1, 2, 3, 4
 RECOUNT_AMBIGUOUS, RECOUNT_ABS, RECOUNT_RESYNC = 1, 2, 3
+# manual-input re-base (a recount entered while a change is still settling)
+REBASE_NONE, REBASE_COUNT, REBASE_EMPTY = 0, 1, 2
 # event flags
 EV_RESYNC, EV_SHIFT_TRIGGER, EV_OFFSET_MATCH = 1, 2, 4
 
@@ -67,6 +69,8 @@ class SlotCore:
         self.hold_s = float(P["unknown_hold_s"])
         self.add_hold_k = int(P["add_hold_k"])
         self.Nhold = max(0, iround_pos(P["add_hold_s"] * fs))
+        self.bad_n = max(1, int(P["fault_confirm_n"]))
+        self.busy_s = float(P["busy_alert_s"])
 
         self.tare = float(cal["tare_counts"])
         self.K = float(cal["K_hat"])
@@ -102,6 +106,8 @@ class SlotCore:
         self.t_settled = 0.0
         self.trig = 0
         self.abs_ctr = 0
+        self.busy_alerted = False
+        self.rebase = REBASE_NONE
         # counting
         self.count = int(initial_count)
         self.uncertain = False
@@ -112,6 +118,8 @@ class SlotCore:
         self.recon_ctr = 0
         # faults
         self.fault = False
+        self.fault_reason = 0
+        self.bad = 0
         self.missing = 0
         self.repeat = 0
         self.last_raw = 0
@@ -128,7 +136,9 @@ class SlotCore:
             self.uncertain = bool(restore["uncertain"])
             self.tare = float(restore["tare"])
             self.saved_ref = float(restore["ref"])
-            self.offsets = [list(o[:4]) + [0.0, 1] for o in restore["offsets"]]
+            # records still on hold when saved restart their hold at the first sample (t_added < 0)
+            self.offsets = [list(o[:4]) + [-1.0, int(o[5]) if len(o) > 5 else 1] for o in restore["offsets"]]
+            self.rebase = int(restore.get("rebase", REBASE_NONE))
             self.init_pending = False
             self.resync = True
             self.baseline = self.saved_ref
@@ -141,7 +151,7 @@ class SlotCore:
     def _persist(self):
         ref = self.ref if not (self.resync or self.init_pending) else self.saved_ref
         self.nvs = {"count": self.count, "uncertain": self.uncertain, "tare": self.tare, "ref": ref,
-                    "offsets": [list(o) for o in self.offsets]}
+                    "offsets": [list(o) for o in self.offsets], "rebase": self.rebase}
 
     def _add_offset(self, t, mass, sd, kind, pid):
         # alerts for unexplained/misplaced mass are held for hold_s: mass that disappears
@@ -153,15 +163,41 @@ class SlotCore:
             self._alert(t, UNKNOWN_CHANGE, mass, 0.0)
 
     def _check_pending(self, t):
+        merge = False
         for o in self.offsets:
-            if o[5] == 0 and t - o[4] >= self.hold_s:
-                o[5] = 1
-                if o[2] == 0:
-                    self._alert(t, POSSIBLE_MISPLACE, o[3], o[0])
+            if o[5] == 0:
+                if o[4] < 0.0:
+                    o[4] = t
+                elif t - o[4] >= self.hold_s:
+                    o[5] = 1
+                    if o[2] == 0:
+                        self._alert(t, POSSIBLE_MISPLACE, o[3], o[0])
+                    else:
+                        self.uncertain = True
+                        self._alert(t, UNKNOWN_CHANGE, o[0], 0.0)
+                        merge = True
+                    self._persist()
+        if merge:
+            self._merge_unexplained()
+            self._persist()
+
+    def _merge_unexplained(self):
+        # Alerted unexplained mass is kept as ONE record (its sum), so the list cannot fill up in
+        # slots where the absolute check is off; a sum that cancels out is dropped.
+        first = -1
+        j = 0
+        while j < len(self.offsets):
+            o = self.offsets[j]
+            if o[2] == 1 and o[5] != 0:
+                if first < 0:
+                    first = j
                 else:
-                    self.uncertain = True
-                    self._alert(t, UNKNOWN_CHANGE, o[0], 0.0)
-                self._persist()
+                    self.offsets[first][0] += o[0]
+                    self.offsets.pop(j)
+                    continue
+            j += 1
+        if first >= 0 and abs(self.offsets[first][0]) < self.min_delta:
+            self.offsets.pop(first)
 
     def offset_mass(self):
         tot = 0.0
@@ -224,14 +260,22 @@ class SlotCore:
             reason = FAULT_NEGATIVE
         if reason != 0:
             if not self.fault:
-                self._enter_fault(t, reason)
+                if reason == FAULT_STUCK:
+                    self._enter_fault(t, reason)
+                else:
+                    # one glitched sample is skipped; fault_confirm_n in a row is a fault
+                    self.bad += 1
+                    if self.bad >= self.bad_n:
+                        self._enter_fault(t, reason)
             return
+        self.bad = 0
         if self.fault:
             self._exit_fault()
         self._step(t, g)
 
     def _enter_fault(self, t, reason):
         self.fault = True
+        self.fault_reason = reason
         self._alert(t, SENSOR_FAULT, reason, 0.0)
         if self.state == ACTIVE or self.state == SETTLING or self.resync or self.init_pending:
             if not self.init_pending:
@@ -307,6 +351,12 @@ class SlotCore:
             self.quiet = 0
             self.t_onset = t
             self.trig = 0
+            self.busy_alerted = False
+        if (self.state == ACTIVE or self.state == SETTLING) and not self.busy_alerted and \
+                t - self.t_onset >= self.busy_s:
+            # the plate has not settled for busy_alert_s: something keeps it moving
+            self.busy_alerted = True
+            self._alert(t, SLOT_BUSY, t - self.t_onset, 0.0)
         if self.state == STABLE:
             if has_old:
                 self.ref += self.alpha * (x_old - self.ref)
@@ -318,6 +368,7 @@ class SlotCore:
                 self.baseline = self.ref
                 self.quiet = 0
                 self.trig = 1 if tv else 2
+                self.busy_alerted = False
                 return
             self.abs_ctr += 1
             if self.abs_ctr >= self.abs_n:
@@ -348,7 +399,8 @@ class SlotCore:
             self.acc_n += 1
             if self.acc_n >= self.Na:
                 after = self.acc_sum / self.acc_n
-                if not self.init_pending and not self.resync and self.acc_n < self.Na + self.Nhold:
+                if not self.init_pending and not self.resync and self.rebase == REBASE_NONE and \
+                        self.acc_n < self.Na + self.Nhold:
                     # an addition of several items must stay put a little longer: a hand pressing or
                     # resting on the plate always ADDS force and leaves again within seconds
                     d = after - self.baseline
@@ -360,9 +412,18 @@ class SlotCore:
     def _finish(self, t, after):
         self.state = STABLE
         self.abs_ctr = 0
-        if self.init_pending:
+        if self.init_pending or self.rebase != REBASE_NONE:
+            # first settle, or a count the user entered while the plate was still moving:
+            # the settled weight becomes the reference and nothing is counted
+            rz = self.rebase == REBASE_EMPTY
             self.init_pending = False
+            self.resync = False
+            self.rebase = REBASE_NONE
             self.ref = after
+            if rz:
+                self._rezero(after)
+            else:
+                self._drop_explained_misplaced(after)
             self._persist()
             return
         was_resync = self.resync
@@ -415,13 +476,39 @@ class SlotCore:
                 z = abs(r2) / sd2
                 if z <= self.nsig and (best < 0 or z < bestz):
                     best, bestz, bestk, bestr = j, z, k2, r2
+        bestm = 1
+        # several misplaced items of one product taken in one grab: the first m records of that product
+        for j in range(len(self.offsets)):
+            o = self.offsets[j]
+            if o[2] != 0 or self._first_of_pid(j) != j:
+                continue
+            msum = o[0]
+            vsum = o[1] * o[1]
+            m = 1
+            for i in range(j + 1, len(self.offsets)):
+                q = self.offsets[i]
+                if q[2] != 0 or q[3] != o[3]:
+                    continue
+                msum += q[0]
+                vsum += q[1] * q[1]
+                m += 1
+                d2 = delta + msum
+                k2 = rnd(d2 / mu)
+                r2 = d2 - k2 * mu
+                ak2 = abs(k2)
+                v2 = vsum + 2.0 * sm * sm + ak2 * s * s + k2 * k2 * s * s / self.p
+                sd2 = math.sqrt(v2)
+                if self.nsig * sd2 < self.band_frac * mu and self.count + k2 >= 0:
+                    z = abs(r2) / sd2
+                    if z <= self.nsig and (best < 0 or z < bestz):
+                        best, bestz, bestk, bestr, bestm = j, z, k2, r2, m
         if best >= 0 and status == OK and bestz >= abs(res) / math.sqrt(vk):
             best = -1
         if best >= 0:
             status = UNKNOWN
         if status == UNKNOWN:
             if best >= 0:
-                self.offsets.pop(best)
+                self._pop_records(best, bestm)
                 self.count += bestk
                 applied = bestk
                 res = bestr
@@ -474,6 +561,40 @@ class SlotCore:
         if self.count == 0 and len(self.offsets) == 0 and abs(after) <= 3.0 * sm:
             self._rezero(after)
         self._persist()
+
+    def _first_of_pid(self, j):
+        pid = self.offsets[j][3]
+        for i in range(len(self.offsets)):
+            if self.offsets[i][2] == 0 and self.offsets[i][3] == pid:
+                return i
+        return -1
+
+    def _pop_records(self, j, m):
+        if m == 1:
+            self.offsets.pop(j)
+            return
+        pid = self.offsets[j][3]
+        i = j
+        while m > 0 and i < len(self.offsets):
+            if self.offsets[i][2] == 0 and self.offsets[i][3] == pid:
+                self.offsets.pop(i)
+                m -= 1
+            else:
+                i += 1
+
+    def _drop_explained_misplaced(self, level):
+        # After a manual count: if the plate weighs exactly that many own items, the misplaced
+        # items on record are gone (the user tidied the slot while counting).
+        if self.misplaced_mass() == 0.0 or not self.gated(self.count):
+            return
+        x = level / self.mu
+        na = rnd(x)
+        if na == self.count and abs(x - na) <= self.nsig * self.abs_sd(na):
+            keep = []
+            for o in self.offsets:
+                if o[2] != 0:
+                    keep.append(o)
+            self.offsets = keep
 
     def _abs_check(self, t, level):
         if self.has_pending():
@@ -539,17 +660,40 @@ class SlotCore:
         self.uncertain = False
         self.mismatch = 0
         self.recount_latched = False
+        self.recon_n = -1
+        self.recon_ctr = 0
         if self.state == STABLE:
             self._rezero(self.ref)
+        else:
+            # still moving, warming up or in fault: zero on the next settled weight instead
+            self.rebase = REBASE_EMPTY
+            if self.fault and self.fault_reason == FAULT_NEGATIVE and self.have_last:
+                # the plate reads far below zero (zeroed with something on it that is now gone)
+                self.tare = float(self.last_raw)
         self._persist()
 
     def set_count(self, t, n):
-        self.count = int(n)
+        """Manual recount.  Returns False (and changes nothing) for a negative count."""
+        n = int(n)
+        if n < 0:
+            return False
+        self.count = n
         self.uncertain = False
-        self.offsets = [o for o in self.offsets if o[2] == 0]
+        keep = []
+        for o in self.offsets:
+            if o[2] == 0:
+                keep.append(o)
+        self.offsets = keep
         self.mismatch = 0
         self.recount_latched = False
+        self.recon_n = -1
+        self.recon_ctr = 0
+        if self.state == STABLE:
+            self._drop_explained_misplaced(self.ref)
+        else:
+            self.rebase = REBASE_COUNT   # the last manual input wins
         self._persist()
+        return True
 
     # ------------------------------------------------------------------ convenience
     def run(self, t, raw, valid=None):

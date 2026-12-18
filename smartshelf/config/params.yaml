@@ -161,3 +161,5 @@ core:
   add_hold_k:           {value: 2,    unit: items, tag: ASSUMPTION, source: "-", note: "additions of >= this many items must stay stable add_hold_s longer (hands always add force)"}
   add_hold_s:           {value: 4.0,  unit: s,    tag: ASSUMPTION, source: "-", note: "extra stability for multi-item additions; presses last 1-5 s"}
   misplace_kmax:        {value: 3,    unit: items, tag: ASSUMPTION, source: "spec 6.5", note: ""}
+  fault_confirm_n:      {value: 2,    unit: samples, tag: ASSUMPTION, source: "code review 2026-12-18", note: "rail / far-negative samples in a row before SENSOR_FAULT; one glitched sample is skipped. Added after the frozen date; test set re-run (PROGRESS.md)"}
+  busy_alert_s:         {value: 120,  unit: s,    tag: ASSUMPTION, source: "code review 2026-12-18", note: "SLOT_BUSY when the plate has not settled this long; longest normal event on tuning seeds 10000-10099 was 25 s. Added after the frozen date; test set re-run (PROGRESS.md)"}

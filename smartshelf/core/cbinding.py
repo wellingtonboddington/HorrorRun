@@ -27,7 +27,7 @@ class SSParams(C.Structure):
         ("fault_repeat_n", C.c_int32), ("fault_neg_frac", C.c_double), ("overload_hold_s", C.c_double),
         ("misplace_kmax", C.c_int32), ("unknown_hold_s", C.c_double), ("add_hold_k", C.c_int32), ("add_hold_s", C.c_double),
         ("capacity_g", C.c_double), ("reorder_level", C.c_int32),
-        ("mu_min", C.c_double)]
+        ("mu_min", C.c_double), ("fault_confirm_n", C.c_int32), ("busy_alert_s", C.c_double)]
 
 
 class SSCal(C.Structure):
@@ -56,7 +56,7 @@ class SSOffset(C.Structure):
 
 class SSNvs(C.Structure):
     _fields_ = [("count", C.c_int32), ("uncertain", C.c_int32), ("tare", C.c_double), ("ref", C.c_double),
-                ("n_offsets", C.c_int32), ("offsets", SSOffset * 16)]
+                ("n_offsets", C.c_int32), ("offsets", SSOffset * 16), ("rebase", C.c_int32)]
 
 
 def build(force=False):
@@ -103,6 +103,7 @@ def lib():
         L.ss_get_mean.restype = C.c_double
         L.ss_confirm_empty.argtypes = [C.c_void_p, C.c_double]
         L.ss_set_count.argtypes = [C.c_void_p, C.c_double, C.c_int32]
+        L.ss_set_count.restype = C.c_int32
         _lib = L
     return _lib
 
@@ -122,10 +123,14 @@ class CCore:
             nv = SSNvs(int(restore["count"]), int(bool(restore["uncertain"])), float(restore["tare"]),
                        float(restore["ref"]), len(restore["offsets"]))
             for i, o in enumerate(restore["offsets"][:16]):
-                nv.offsets[i] = SSOffset(float(o[0]), float(o[1]), int(o[2]), int(o[3]), 0.0, 1)
+                nv.offsets[i] = SSOffset(float(o[0]), float(o[1]), int(o[2]), int(o[3]), -1.0,
+                                         int(o[5]) if len(o) > 5 else 1)
+            nv.rebase = int(restore.get("rebase", 0))
             self._nv = nv
         self.h = L.ss_create(C.byref(self._P), C.byref(self._cal), arr, len(others), int(initial_count),
                              C.byref(nv) if nv is not None else None)
+        if not self.h:
+            raise ValueError("C++ core refused the settings: window longer than SS_MAX_WINDOW samples")
         self.events, self.alerts = [], []
 
     def __del__(self):
@@ -185,13 +190,13 @@ class CCore:
         return {"count": nv.count, "uncertain": bool(nv.uncertain), "tare": nv.tare, "ref": nv.ref,
                 "offsets": [[nv.offsets[i].mass, nv.offsets[i].sd, nv.offsets[i].kind, nv.offsets[i].pid,
                              nv.offsets[i].t_added, nv.offsets[i].alerted]
-                            for i in range(nv.n_offsets)]}
+                            for i in range(nv.n_offsets)], "rebase": nv.rebase}
 
     def confirm_empty(self, t):
         lib().ss_confirm_empty(self.h, t)
 
     def set_count(self, t, n):
-        lib().ss_set_count(self.h, t, n)
+        return bool(lib().ss_set_count(self.h, t, int(n)))
 
 
 def run(P, cal, others, initial_count, t, raw, valid):

@@ -12,7 +12,8 @@
 
 enum { SS_WARMUP = 0, SS_STABLE, SS_ACTIVE, SS_SETTLING, SS_FAULT };
 enum { SS_OK = 0, SS_AMBIGUOUS, SS_UNKNOWN, SS_MISPLACED, SS_CLEARED, SS_RECONCILED };
-enum { SS_LOW_STOCK = 1, SS_UNKNOWN_CHANGE, SS_POSSIBLE_MISPLACE, SS_RECOUNT_NEEDED, SS_SENSOR_FAULT, SS_OVERLOAD };
+enum { SS_LOW_STOCK = 1, SS_UNKNOWN_CHANGE, SS_POSSIBLE_MISPLACE, SS_RECOUNT_NEEDED, SS_SENSOR_FAULT, SS_OVERLOAD,
+       SS_SLOT_BUSY };
 
 #ifdef __cplusplus
 extern "C" {
@@ -32,6 +33,8 @@ typedef struct {
   double capacity_g;
   int32_t reorder_level;
   double mu_min;
+  int32_t fault_confirm_n;
+  double busy_alert_s;
 } SSParams;
 
 typedef struct {
@@ -68,6 +71,7 @@ typedef struct {
   double tare, ref;
   int32_t n_offsets;
   SSOffset offsets[SS_MAX_OFFSETS];
+  int32_t rebase;   // a manual count waits for the next settled weight (1 count, 2 empty)
 } SSNvs;
 
 #ifdef __cplusplus
@@ -82,7 +86,7 @@ class SlotCore {
   bool pop_event(SSEvent* e);
   bool pop_alert(SSAlert* a);
   void confirm_empty(double t);
-  void set_count(double t, int32_t n);
+  bool set_count(double t, int32_t n);   // false for n < 0 (nothing changed)
 
   // read-only state for dashboards
   int32_t count;
@@ -91,10 +95,11 @@ class SlotCore {
   double mean, var, ref;
   SSNvs nvs;
   int nvs_dirty;   // incremented whenever nvs changed (firmware writes flash then)
+  int config_error;   // 1: settings need a window longer than SS_MAX_WINDOW (do not run this core)
 
  private:
-  int Nw, Nst, Na, abs_n, over_n, miss_n, rep_n, reorder, recount_n, kmax, add_hold_k, Nhold;
-  double neg_g, capacity, nsig, band_frac, gate, hold_s;
+  int Nw, Nst, Na, abs_n, over_n, miss_n, rep_n, reorder, recount_n, kmax, add_hold_k, Nhold, bad_n;
+  double neg_g, capacity, nsig, band_frac, gate, hold_s, busy_s;
   double tare, K, mu, s, p, sm, var_thr, shift_thr, min_delta, alpha;
   SSOther others[SS_MAX_OTHERS];
   int n_others;
@@ -105,6 +110,8 @@ class SlotCore {
   bool init_pending, resync;
   double baseline, qmean, acc_sum, t_onset, t_settled;
   int quiet, acc_n, trig, abs_ctr;
+  bool busy_alerted;
+  int rebase;
   SSOffset offsets[SS_MAX_OFFSETS];
   int n_offsets;
   int mismatch;
@@ -112,6 +119,7 @@ class SlotCore {
   int32_t recon_n;
   int recon_ctr;
   bool fault;
+  int fault_reason, bad;
   int missing, repeat;
   int32_t last_raw;
   bool have_last;
@@ -143,4 +151,8 @@ class SlotCore {
   void pop_offset(int idx);
   void add_offset(double t, double mass, double sd, int kind, int pid);
   void check_pending(double t);
+  void merge_unexplained();
+  int first_of_pid(int j) const;
+  void pop_records(int j, int m);
+  void drop_explained_misplaced(double level);
 };

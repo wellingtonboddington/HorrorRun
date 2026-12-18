@@ -55,6 +55,12 @@ def test_stored_golden_trace():
         pytest.skip("golden trace not generated (python -m tests.make_golden)")
     z = np.load(GOLDEN, allow_pickle=True)
     P, cal, others = z["P"].item(), z["cal"].item(), [tuple(o) for o in z["others"]]
+    # settings added after the trace was stored (code review 2026-12-18) take their config values;
+    # the stored events must still match, i.e. the fixes did not change this day
+    from core import settings
+    c = settings.core_section()
+    P.setdefault("fault_confirm_n", int(c["fault_confirm_n"]))
+    P.setdefault("busy_alert_s", float(c["busy_alert_s"]))
     a, b = _both(P, cal, others, int(z["count"]), z["t"], z["raw"], z["valid"])
     exp = [tuple(e) for e in z["events"].tolist()]
     assert [tuple(e) for e in b.events] == exp

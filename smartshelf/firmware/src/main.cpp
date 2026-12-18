@@ -8,17 +8,21 @@
 //   ref s <grams>               put the reference mass on, then run this (10 s average)
 //   item s                      put ONE item alone on the plate, run, take it off; repeat p times
 //   done s <count>              finish calibration; <count> = items now on the plate (usually 0)
-//   count s <n>                 enter a hand recount
+//   cancel s                    stop a calibration job (the slot counts again)
+//   count s <n>                 enter a hand recount (n >= 0)
 //   empty s                     confirm the slot is empty (re-zero)
 //   reorder s <n>               LOW_STOCK level
 //   forget s                    erase the slot's stored state and calibration
+// A slot that was never calibrated is not run (no counts, no alerts) until 'done s'.
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WebServer.h>
 #include <WiFi.h>
 #include <math.h>
+#include <stdlib.h>
 
 #include "config.h"
+#include "esp_timer.h"
 #include "dashboard_html.h"
 #include "hx711.h"
 #include "slotcore.h"
@@ -37,6 +41,9 @@ static SlotConf conf[N_SLOTS];
 static Preferences prefs;
 static WebServer web(80);
 static int last_dirty[N_SLOTS];
+static SSNvs last_saved[N_SLOTS];
+static uint32_t last_save_ms[N_SLOTS];
+#define REF_ONLY_SAVE_MS 600000UL   // a change of the slowly tracked zero point alone is saved at most every 10 min
 static uint32_t last_sample_ms[N_SLOTS];
 static double wsum[N_SLOTS];
 static int wn[N_SLOTS];
@@ -56,7 +63,7 @@ static int ev_n = 0, ev_head = 0, al_n = 0, al_head = 0;
 static const char* STATE_NAMES[] = {"WARMUP", "STABLE", "ACTIVE", "SETTLING", "FAULT"};
 static const char* STATUS_NAMES[] = {"OK", "AMBIGUOUS", "UNKNOWN", "MISPLACED", "CLEARED", "RECONCILED"};
 static const char* ALERT_NAMES[] = {"", "LOW_STOCK", "UNKNOWN_CHANGE", "POSSIBLE_MISPLACE", "RECOUNT_NEEDED",
-                                    "SENSOR_FAULT", "OVERLOAD"};
+                                    "SENSOR_FAULT", "OVERLOAD", "SLOT_BUSY"};
 
 // ------------------------------------------------------------------ calibration job
 enum { CAL_NONE = 0, CAL_IDLE, CAL_REF, CAL_ITEM };
@@ -71,7 +78,8 @@ static struct {
   bool active[N_SLOTS] = {false, false, false, false};
 } cj;
 
-static double now_s() { return millis() / 1000.0; }
+// 64-bit microsecond timer: does not wrap like millis() does after 49.7 days
+static double now_s() { return esp_timer_get_time() / 1e6; }
 
 static void default_conf(int s) {
   SlotConf& c = conf[s];
@@ -108,8 +116,9 @@ static SSParams params_for(int s) {
   P.settle_s = 4.0 / SAMPLE_RATE_SPS;
   P.capacity_g = conf[s].capacity_g;
   P.reorder_level = conf[s].reorder;
-  double mu_min = 1e9;
-  for (int j = 0; j < N_SLOTS; j++) mu_min = fmin(mu_min, conf[j].cal.mu_hat);
+  double mu_min = conf[s].cal.mu_hat;
+  for (int j = 0; j < N_SLOTS; j++)
+    if (conf[j].calibrated) mu_min = fmin(mu_min, conf[j].cal.mu_hat);
   P.mu_min = mu_min;
 #ifdef WOKWI
   P.fault_repeat_n = 1000000;  // Wokwi readings are noise-free: identical values are normal there
@@ -120,8 +129,8 @@ static SSParams params_for(int s) {
 static void start_core(int s, int32_t count, bool restore) {
   SSOther others[N_SLOTS];
   int n = 0;
-  for (int j = 0; j < N_SLOTS; j++)
-    if (j != s) others[n++] = {j, conf[j].cal.mu_hat, conf[j].cal.sigma_hat};
+  for (int j = 0; j < N_SLOTS; j++)  // product ids are 1-based, as in the API
+    if (j != s && conf[j].calibrated) others[n++] = {j + 1, conf[j].cal.mu_hat, conf[j].cal.sigma_hat};
   SSParams P = params_for(s);
   SSNvs nv;
   bool have = false;
@@ -133,7 +142,10 @@ static void start_core(int s, int32_t count, bool restore) {
     prefs.end();
   }
   core[s].init(P, conf[s].cal, others, n, count, have ? &nv : nullptr);
+  if (core[s].config_error) Serial.printf("slot %d: SETTINGS ERROR - window longer than SS_MAX_WINDOW\n", s + 1);
   last_dirty[s] = core[s].nvs_dirty;
+  last_saved[s] = core[s].nvs;
+  last_save_ms[s] = millis();
   Serial.printf("slot %d: core started (%s), count=%d\n", s + 1, have ? "restored from NVS" : "fresh", (int)core[s].count);
 }
 
@@ -154,9 +166,28 @@ static void load_conf(int s) {
   if (!ok) default_conf(s);
 }
 
-static void persist(int s) {
+static bool same_but_ref(const SSNvs& a, const SSNvs& b) {
+  if (a.count != b.count || a.uncertain != b.uncertain || a.tare != b.tare || a.n_offsets != b.n_offsets ||
+      a.rebase != b.rebase)
+    return false;
+  for (int i = 0; i < a.n_offsets; i++) {
+    const SSOffset &x = a.offsets[i], &y = b.offsets[i];
+    if (x.mass != y.mass || x.sd != y.sd || x.kind != y.kind || x.pid != y.pid || x.alerted != y.alerted) return false;
+  }
+  return true;
+}
+
+// Flash wear: write when the count, flags, zero or records change; a change of the tracked
+// zero point alone (most settles) only every REF_ONLY_SAVE_MS.
+static void persist(int s, bool force = false) {
   if (core[s].nvs_dirty == last_dirty[s]) return;
+  const SSNvs& nv = core[s].nvs;
+  if (!force && same_but_ref(nv, last_saved[s])) {
+    if (nv.ref == last_saved[s].ref || millis() - last_save_ms[s] < REF_ONLY_SAVE_MS) return;
+  }
   last_dirty[s] = core[s].nvs_dirty;
+  last_saved[s] = nv;
+  last_save_ms[s] = millis();
   char ns[16];
   snprintf(ns, sizeof(ns), "slot%d", s + 1);
   prefs.begin(ns, false);
@@ -221,11 +252,18 @@ static void finish_idle_stats(int s) {
 
 static void cal_sample(int s, int32_t raw) {
   if (cj.mode == CAL_NONE || cj.slot != s) return;
-  if (cj.mode == CAL_IDLE && cj.n_idle < CAL_IDLE_MAX) cj.idle[cj.n_idle++] = raw;
+  if (cj.mode == CAL_IDLE) {
+    // ignore the first 5 s after the job starts, as core/calibrate.py does
+    if (cj.got < (int)(5 * SAMPLE_RATE_SPS)) {
+      cj.got++;
+      return;
+    }
+    if (cj.n_idle < CAL_IDLE_MAX) cj.idle[cj.n_idle++] = raw;
+  }
   cj.sum += raw;
   if (++cj.got < cj.need) return;
   SSCal& cal = conf[s].cal;
-  double mean = cj.sum / cj.got;
+  double mean = cj.sum / (cj.mode == CAL_IDLE ? cj.got - (int)(5 * SAMPLE_RATE_SPS) : cj.got);
   if (cj.mode == CAL_IDLE) {
     cal.tare_counts = mean;
     Serial.printf("slot %d: tare = %.1f counts. Now place the reference mass and type: ref %d <grams>\n", s + 1, mean, s + 1);
@@ -243,6 +281,15 @@ static void cal_sample(int s, int32_t raw) {
 }
 
 static void cal_start(int s, int mode, double seconds, double ref_g = 0) {
+  if (cj.slot >= 0 && cj.slot != s && cj.active[cj.slot]) {
+    Serial.printf("slot %d is being calibrated: 'done %d <count>' or 'cancel %d' first\n", cj.slot + 1, cj.slot + 1,
+                  cj.slot + 1);
+    return;
+  }
+  if (mode != CAL_IDLE && cj.slot != s) {
+    Serial.printf("start with 'tare %d' (empty slot)\n", s + 1);
+    return;
+  }
   cj.mode = mode;
   cj.slot = s;
   cj.need = (int)(seconds * SAMPLE_RATE_SPS);
@@ -254,11 +301,37 @@ static void cal_start(int s, int mode, double seconds, double ref_g = 0) {
     cj.n_items = 0;
   }
   cj.active[s] = true;
+  Serial.printf("slot %d paused for calibration (counting stops until 'done %d' or 'cancel %d')\n", s + 1, s + 1, s + 1);
+}
+
+static void cal_reset() {
+  cj.mode = CAL_NONE;
+  cj.slot = -1;
+  cj.n_idle = 0;
+  cj.n_items = 0;
+  cj.got = 0;
+  cj.sum = 0;
+}
+
+static void cal_cancel(int s) {
+  if (!cj.active[s]) return;
+  cj.active[s] = false;
+  if (cj.slot == s) cal_reset();
+  start_core(s, core[s].count, true);
+  Serial.printf("slot %d: calibration cancelled, old calibration kept\n", s + 1);
 }
 
 static void cal_done(int s, int count) {
   SSCal& cal = conf[s].cal;
-  if (cj.n_items >= 2) {
+  if (cj.slot != s || !cj.active[s]) {
+    Serial.printf("slot %d is not being calibrated (start with 'tare %d')\n", s + 1, s + 1);
+    return;
+  }
+  if (cj.n_items < 2) {
+    Serial.printf("slot %d: weigh at least 2 single items first ('item %d')\n", s + 1, s + 1);
+    return;
+  }
+  {
     double m = 0, v = 0;
     for (int i = 0; i < cj.n_items; i++) m += cj.items[i];
     m /= cj.n_items;
@@ -269,6 +342,7 @@ static void cal_done(int s, int count) {
   }
   conf[s].calibrated = 1;
   cj.active[s] = false;
+  cal_reset();
   save_conf(s);
   for (int j = 0; j < N_SLOTS; j++) start_core(j, j == s ? count : core[j].count, j != s);
   Serial.printf("slot %d calibrated: mu_hat %.2f g, sigma_hat %.3f g (p=%d)\n", s + 1, cal.mu_hat, cal.sigma_hat, (int)cal.p);
@@ -290,24 +364,28 @@ static void handle_command(String line) {
   int n = sscanf(line.c_str(), "%15s %d %lf", cmd, &s, &v);
   s -= 1;
   bool slot_ok = n >= 2 && s >= 0 && s < N_SLOTS;
+  bool count_ok = n == 3 && v >= 0 && v == floor(v) && v < 100000;   // a whole number was given
   String c(cmd);
   if (c == "status") print_status();
   else if (c == "tare" && slot_ok) { cal_start(s, CAL_IDLE, 120); Serial.println("recording the empty slot for 120 s..."); }
   else if (c == "ref" && slot_ok && v > 0) cal_start(s, CAL_REF, 10, v);
   else if (c == "item" && slot_ok) cal_start(s, CAL_ITEM, 3);
-  else if (c == "done" && slot_ok) cal_done(s, (int)v);
-  else if (c == "count" && slot_ok) { core[s].set_count(now_s(), (int)v); persist(s); }
-  else if (c == "empty" && slot_ok) { core[s].confirm_empty(now_s()); persist(s); }
-  else if (c == "reorder" && slot_ok) { conf[s].reorder = (int)v; save_conf(s); start_core(s, core[s].count, true); }
+  else if (c == "done" && slot_ok && count_ok) cal_done(s, (int)v);
+  else if (c == "cancel" && slot_ok) cal_cancel(s);
+  else if (c == "count" && slot_ok && count_ok) { core[s].set_count(now_s(), (int)v); persist(s, true); }
+  else if (c == "empty" && slot_ok) { core[s].confirm_empty(now_s()); persist(s, true); }
+  else if (c == "reorder" && slot_ok && count_ok) { conf[s].reorder = (int)v; save_conf(s); start_core(s, core[s].count, true); }
   else if (c == "forget" && slot_ok) {
     char ns[16];
     snprintf(ns, sizeof(ns), "slot%d", s + 1);
     prefs.begin(ns, false);
     prefs.clear();
     prefs.end();
+    if (cj.slot == s) cal_reset();
+    cj.active[s] = false;
     default_conf(s);
     start_core(s, 0, false);
-  } else Serial.println("commands: status | tare s | ref s g | item s | done s count | count s n | empty s | reorder s n | forget s");
+  } else Serial.println("commands: status | tare s | ref s g | item s | done s count | cancel s | count s n | empty s | reorder s n | forget s");
 }
 
 // ------------------------------------------------------------------ web API (same as dashboard/server.py)
@@ -324,10 +402,11 @@ static void api_state() {
     char b[400];
     snprintf(b, sizeof(b),
              "%s{\"id\":%d,\"product\":\"%d\",\"name\":\"%s\",\"count\":%d,\"uncertain\":%s,\"state\":\"%s\",\"fault\":%s,"
-             "\"weight_g\":%.1f,\"reorder\":%d,\"low\":%s,\"mu_hat_g\":%.2f,\"capacity_g\":%.0f}",
+             "\"weight_g\":%.1f,\"reorder\":%d,\"low\":%s,\"mu_hat_g\":%.2f,\"capacity_g\":%.0f,\"calibrated\":%s}",
              s ? "," : "", s + 1, s + 1, conf[s].name, (int)core[s].count, core[s].uncertain ? "true" : "false",
              STATE_NAMES[core[s].state], core[s].state == SS_FAULT ? "true" : "false", core[s].mean, (int)conf[s].reorder,
-             core[s].count <= conf[s].reorder ? "true" : "false", conf[s].cal.mu_hat, conf[s].capacity_g);
+             core[s].count <= conf[s].reorder ? "true" : "false", conf[s].cal.mu_hat, conf[s].capacity_g,
+             conf[s].calibrated ? "true" : "false");
     j += b;
   }
   j += "],\"events\":[";
@@ -351,25 +430,50 @@ static void api_state() {
   web.send(200, "application/json", j);
 }
 
+// Sends in small chunks from a fixed buffer (no large Strings on the heap).  With ?since=<t> only
+// the newer points are sent: the dashboard asks for the full window once, then only for new points.
+static char hbuf[512];
+static int hlen;
+static void hflush() {
+  if (hlen) web.sendContent(hbuf);
+  hlen = 0;
+  hbuf[0] = 0;
+}
+static void hput(const char* fmt, double a = 0, double b = 0) {
+  char tmp[64];
+  snprintf(tmp, sizeof(tmp), fmt, a, b);
+  int n = strlen(tmp);
+  if (hlen + n >= (int)sizeof(hbuf)) hflush();
+  memcpy(hbuf + hlen, tmp, n + 1);
+  hlen += n;
+}
+
 static void api_history() {
   double win = web.hasArg("window") ? web.arg("window").toFloat() : 120;
+  double since = web.hasArg("since") ? web.arg("since").toFloat() : -1e9;
   double t1 = now_s();
-  String j = "{\"time_s\":" + String(t1, 1) + ",\"window_s\":" + String(win, 0) + ",\"slots\":[";
+  web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  web.send(200, "application/json", "");
+  hlen = 0;
+  hput("{\"time_s\":%.1f,\"window_s\":%.0f,\"slots\":[", t1, win);
   for (int s = 0; s < N_SLOTS; s++) {
-    String ts, ws, cs;
-    for (int i = 0; i < hist_n[s]; i++) {
-      const HistPt& p = hist[s][(hist_head[s] + i) % HIST];
-      if (p.t < t1 - win) continue;
-      if (ts.length()) { ts += ","; ws += ","; cs += ","; }
-      ts += String(p.t, 1);
-      ws += String(p.w, 1);
-      cs += String(p.count);
+    hput(s ? ",{\"id\":%.0f" : "{\"id\":%.0f", s + 1);
+    for (int field = 0; field < 3; field++) {
+      hput(field == 0 ? ",\"t\":[" : field == 1 ? "],\"w\":[" : "],\"count\":[");
+      bool first = true;
+      for (int i = 0; i < hist_n[s]; i++) {
+        const HistPt& p = hist[s][(hist_head[s] + i) % HIST];
+        if (p.t < t1 - win || p.t <= since) continue;
+        double v = field == 0 ? p.t : field == 1 ? p.w : p.count;
+        hput(first ? (field == 2 ? "%.0f" : "%.1f") : (field == 2 ? ",%.0f" : ",%.1f"), v);
+        first = false;
+      }
     }
-    j += (s ? "," : "") + String("{\"id\":") + (s + 1) + ",\"t\":[" + ts + "],\"w\":[" + ws + "],\"count\":[" + cs +
-         "],\"mu_hat_g\":" + String(conf[s].cal.mu_hat, 2) + "}";
+    hput("],\"mu_hat_g\":%.2f}", conf[s].cal.mu_hat);
   }
-  j += "]}";
-  web.send(200, "application/json", j);
+  hput("]}");
+  hflush();
+  web.sendContent("");
 }
 
 static void api_slot_post() {
@@ -380,14 +484,22 @@ static void api_slot_post() {
   if (u.endsWith("/recount")) {
     String body = web.arg("plain");
     int k = body.indexOf("\"n\"");
-    if (k < 0) return web.send(400, "application/json", "{\"error\":\"n\"}");
-    core[s].set_count(now_s(), body.substring(body.indexOf(':', k) + 1).toInt());
+    int colon = k < 0 ? -1 : body.indexOf(':', k);
+    if (colon < 0) return web.send(400, "application/json", "{\"error\":\"n missing\"}");
+    const char* p = body.c_str() + colon + 1;
+    while (*p == ' ') p++;
+    char* end = nullptr;
+    long n = strtol(p, &end, 10);
+    // a whole number of 0 or more: rejects null, text, negatives and fractions
+    if (end == p || n < 0 || n > 100000 || (*end != '}' && *end != ',' && *end != ' '))
+      return web.send(400, "application/json", "{\"error\":\"count must be a whole number, 0 or more\"}");
+    core[s].set_count(now_s(), (int32_t)n);
   } else if (u.endsWith("/empty")) {
     core[s].confirm_empty(now_s());
   } else {
     return web.send(404, "application/json", "{\"error\":\"not found\"}");
   }
-  persist(s);
+  persist(s, true);
   web.send(200, "application/json", "{\"ok\":true}");
 }
 
@@ -458,12 +570,13 @@ void loop() {
         cal_sample(s, raw);
         continue;
       }
-      core[s].process(now / 1000.0, raw, true);
+      if (!conf[s].calibrated) continue;  // unwired or not yet set up: no counts, no alerts
+      core[s].process(now_s(), raw, true);
       wsum[s] += ((double)raw - core[s].nvs.tare) / conf[s].cal.K_hat;
       wn[s]++;
       if (wn[s] >= (int)(SAMPLE_RATE_SPS / 2)) {  // 2 Hz history for the dashboard
         HistPt& p = hist[s][(hist_head[s] + hist_n[s]) % HIST];
-        p.t = now / 1000.0;
+        p.t = now_s();
         p.w = wsum[s] / wn[s];
         p.count = core[s].count;
         if (hist_n[s] < HIST) hist_n[s]++; else hist_head[s] = (hist_head[s] + 1) % HIST;
@@ -474,8 +587,8 @@ void loop() {
     } else if (now - last_sample_ms[s] > period_ms + period_ms / 2) {
       // no data-ready: tell the core one conversion is missing (SENSOR_FAULT after > 3)
       last_sample_ms[s] += period_ms;
-      if (!cj.active[s]) {
-        core[s].process(now / 1000.0, 0, false);
+      if (!cj.active[s] && conf[s].calibrated) {
+        core[s].process(now_s(), 0, false);
         drain(s);
       }
     }

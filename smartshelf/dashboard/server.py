@@ -5,7 +5,7 @@
 
 Serves dashboard/index.html and the same JSON API the ESP32 firmware serves:
     GET  /api/state                 quantities, status, recent events and alerts
-    GET  /api/history?window=120    weight trace per slot
+    GET  /api/history?window=120[&since=t]   weight trace per slot (only points after t if given)
     POST /api/slot/<id>/recount     {"n": 20}
     POST /api/slot/<id>/empty
 Simulator only (the ESP32 does not have these):
@@ -76,7 +76,8 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/api/state":
             self._json(SHELF.state())
         elif u.path == "/api/history":
-            self._json(SHELF.history(float(q.get("window", ["120"])[0])))
+            since = q.get("since")
+            self._json(SHELF.history(float(q.get("window", ["120"])[0]), float(since[0]) if since else None))
         elif u.path == "/api/sim":
             self._json(SHELF.sim())
         else:
@@ -98,12 +99,12 @@ class Handler(BaseHTTPRequestHandler):
                 SHELF.paused = bool(b.get("paused", not SHELF.paused))
                 return self._json({"ok": True, "paused": SHELF.paused})
             if len(parts) == 4 and parts[:2] == ["api", "slot"] and parts[3] == "recount":
-                SHELF.recount(int(parts[2]), int(b["n"]))
+                SHELF.recount(int(parts[2]), b.get("n"))
                 return self._json({"ok": True})
             if len(parts) == 4 and parts[:2] == ["api", "slot"] and parts[3] == "empty":
                 SHELF.confirm_empty(int(parts[2]))
                 return self._json({"ok": True})
-        except (KeyError, ValueError, IndexError) as e:
+        except (KeyError, ValueError, IndexError, TypeError) as e:
             return self._json({"error": str(e)}, 400)
         self._json({"error": "not found"}, 404)
 

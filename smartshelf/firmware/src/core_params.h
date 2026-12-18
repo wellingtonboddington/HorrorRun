@@ -25,5 +25,7 @@
     /* add_hold_s */ 4.0, \
     /* capacity_g */ 5000.0, \
     /* reorder_level */ 5, \
-    /* mu_min */ 30.0 \
+    /* mu_min */ 30.0, \
+    /* fault_confirm_n */ 2, \
+    /* busy_alert_s */ 120 \
 }

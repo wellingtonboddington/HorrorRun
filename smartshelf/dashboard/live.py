@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import threading
+import traceback
 import time
 from collections import deque
 
@@ -36,6 +37,7 @@ class LiveShelf:
         self.lock = threading.RLock()
         self.speed = speed
         self.paused = False
+        self.error = None
         self.seed = seed
         self._new_day(seed)
 
@@ -110,8 +112,9 @@ class LiveShelf:
                         a[1] += 1
                     if j % dec == dec - 1:
                         a = self._acc[i]
-                        w = a[0] / a[1] if a[1] else float("nan")
-                        self.hist[i].append((round(tj, 2), round(w, 2), c.count))
+                        # None (JSON null) when every sample of the half-second was missing: NaN is not JSON
+                        w = round(a[0] / a[1], 2) if a[1] else None
+                        self.hist[i].append((round(tj, 2), w, c.count))
                         self._acc[i] = [0.0, 0]
                 for e in c.events[self.ev_cursor[i]:]:
                     self.events.append({"t": e[2], "clock": clock(self.p, e[2]), "slot": i + 1,
@@ -151,9 +154,16 @@ class LiveShelf:
         return ""
 
     # ------------------------------------------------------------------ actions
+    @staticmethod
+    def _slot_index(slot):
+        si = int(slot) - 1
+        if not 0 <= si < 4:
+            raise ValueError("slot must be 1-4")
+        return si
+
     def action(self, slot, act):
         with self.lock:
-            si = int(slot) - 1
+            si = self._slot_index(slot)
             kind = ACTIONS[act]
             t = self.t + 0.5
             payload = None
@@ -173,12 +183,14 @@ class LiveShelf:
             self.speed = float(min(max(x, 0.1), 600))
 
     def recount(self, slot, n):
+        if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+            raise ValueError("count must be a whole number, 0 or more")
         with self.lock:
-            self.cores[int(slot) - 1].set_count(self.t, int(n))
+            self.cores[self._slot_index(slot)].set_count(self.t, n)
 
     def confirm_empty(self, slot):
         with self.lock:
-            self.cores[int(slot) - 1].confirm_empty(self.t)
+            self.cores[self._slot_index(slot)].confirm_empty(self.t)
 
     # ------------------------------------------------------------------ API
     def state(self):
@@ -192,16 +204,17 @@ class LiveShelf:
                     "weight_g": round(c.mean, 1), "reorder": s.reorder, "low": c.count <= s.reorder,
                     "mu_hat_g": round(self.cals[i]["mu_hat"], 2), "capacity_g": c.capacity,
                 })
-            return {"device": "simulator", "time_s": round(self.t, 1), "clock": clock(self.p, self.t),
+            return {"device": "simulator", "error": self.error, "time_s": round(self.t, 1), "clock": clock(self.p, self.t),
                     "slots": slots, "events": list(self.events)[-40:][::-1], "alerts": list(self.alerts)[-40:][::-1]}
 
-    def history(self, window_s=120.0, max_points=400):
+    def history(self, window_s=120.0, since=None, max_points=400):
         with self.lock:
             out = []
             for i in range(4):
-                h = [x for x in self.hist[i] if x[0] >= self.t - window_s]
-                step = max(1, math.ceil(len(h) / max_points))
-                h = h[::step]
+                h = [x for x in self.hist[i] if x[0] >= self.t - window_s and (since is None or x[0] > since)]
+                if since is None:
+                    step = max(1, math.ceil(len(h) / max_points))
+                    h = h[::step]
                 out.append({"id": i + 1, "t": [x[0] for x in h], "w": [x[1] for x in h],
                             "count": [x[2] for x in h], "mu_hat_g": self.cals[i]["mu_hat"]})
             return {"time_s": self.t, "window_s": window_s, "slots": out}
@@ -221,6 +234,11 @@ def run_loop(shelf: LiveShelf, stop: threading.Event, dt=0.1):
     last = time.time()
     while not stop.is_set():
         now = time.time()
-        shelf.tick(now - last)
+        try:
+            shelf.tick(now - last)
+        except Exception as e:   # keep serving, and tell the page the simulation stopped
+            if shelf.error is None:
+                traceback.print_exc()
+            shelf.error = f"simulation stopped: {e!r}"
         last = now
         time.sleep(max(0.0, dt - (time.time() - now)))

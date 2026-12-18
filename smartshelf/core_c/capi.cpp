@@ -12,6 +12,10 @@ void* ss_create(const SSParams* P, const SSCal* cal, const SSOther* others, int 
   if (!c) return 0;
   memset(c, 0, sizeof(SlotCore));
   c->init(*P, *cal, others, n_others, initial_count, restore);
+  if (c->config_error) {
+    free(c);
+    return 0;
+  }
   return c;
 }
 
@@ -43,6 +47,6 @@ int32_t ss_get_uncertain(void* h) { return ((SlotCore*)h)->uncertain ? 1 : 0; }
 int32_t ss_get_state(void* h) { return ((SlotCore*)h)->state; }
 double ss_get_mean(void* h) { return ((SlotCore*)h)->mean; }
 void ss_confirm_empty(void* h, double t) { ((SlotCore*)h)->confirm_empty(t); }
-void ss_set_count(void* h, double t, int32_t n) { ((SlotCore*)h)->set_count(t, n); }
+int32_t ss_set_count(void* h, double t, int32_t n) { return ((SlotCore*)h)->set_count(t, n) ? 1 : 0; }
 int32_t ss_sizeof_core(void) { return (int32_t)sizeof(SlotCore); }
 }

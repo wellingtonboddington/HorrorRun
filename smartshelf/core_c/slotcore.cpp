@@ -19,7 +19,11 @@ void SlotCore::init(const SSParams& P, const SSCal& cal, const SSOther* oth, int
                     const SSNvs* restore) {
   double fs = P.fs;
   Nw = imax(2, iround_pos(P.window_s * fs));
-  if (Nw > SS_MAX_WINDOW) Nw = SS_MAX_WINDOW;
+  config_error = 0;
+  if (Nw > SS_MAX_WINDOW) {
+    Nw = SS_MAX_WINDOW;
+    config_error = 1;
+  }
   Nst = imax(1, iround_pos((P.stable_s > P.settle_s ? P.stable_s : P.settle_s) * fs));
   Na = imax(1, iround_pos(P.after_s * fs));
   abs_n = imax(1, iround_pos(P.abs_interval_s * fs));
@@ -38,6 +42,8 @@ void SlotCore::init(const SSParams& P, const SSCal& cal, const SSOther* oth, int
   add_hold_k = P.add_hold_k;
   Nhold = iround_pos(P.add_hold_s * fs);
   if (Nhold < 0) Nhold = 0;
+  bad_n = P.fault_confirm_n > 1 ? P.fault_confirm_n : 1;
+  busy_s = P.busy_alert_s;
 
   tare = cal.tare_counts;
   K = cal.K_hat;
@@ -73,6 +79,8 @@ void SlotCore::init(const SSParams& P, const SSCal& cal, const SSOther* oth, int
   t_settled = 0.0;
   trig = 0;
   abs_ctr = 0;
+  busy_alerted = false;
+  rebase = 0;
   count = initial_count;
   uncertain = false;
   n_offsets = 0;
@@ -81,6 +89,8 @@ void SlotCore::init(const SSParams& P, const SSCal& cal, const SSOther* oth, int
   recon_n = -1;
   recon_ctr = 0;
   fault = false;
+  fault_reason = 0;
+  bad = 0;
   missing = 0;
   repeat = 0;
   last_raw = 0;
@@ -99,9 +109,9 @@ void SlotCore::init(const SSParams& P, const SSCal& cal, const SSOther* oth, int
     n_offsets = restore->n_offsets > SS_MAX_OFFSETS ? SS_MAX_OFFSETS : restore->n_offsets;
     for (int i = 0; i < n_offsets; i++) {
       offsets[i] = restore->offsets[i];
-      offsets[i].t_added = 0.0;
-      offsets[i].alerted = 1;
+      offsets[i].t_added = -1.0;   // a record still on hold restarts its hold at the first sample
     }
+    rebase = restore->rebase;
     init_pending = false;
     resync = true;
     baseline = saved_ref;
@@ -156,6 +166,7 @@ void SlotCore::persist() {
   nvs.ref = r;
   nvs.n_offsets = n_offsets;
   for (int i = 0; i < n_offsets; i++) nvs.offsets[i] = offsets[i];
+  nvs.rebase = rebase;
   nvs_dirty++;
 }
 
@@ -175,18 +186,82 @@ void SlotCore::add_offset(double t, double mass, double sd, int kind, int pid) {
 }
 
 void SlotCore::check_pending(double t) {
+  bool merge = false;
   for (int i = 0; i < n_offsets; i++) {
     SSOffset& o = offsets[i];
-    if (o.alerted == 0 && t - o.t_added >= hold_s) {
-      o.alerted = 1;
-      if (o.kind == 0) {
-        alert(t, SS_POSSIBLE_MISPLACE, o.pid, o.mass);
-      } else {
-        uncertain = true;
-        alert(t, SS_UNKNOWN_CHANGE, o.mass, 0.0);
+    if (o.alerted == 0) {
+      if (o.t_added < 0.0) {
+        o.t_added = t;
+      } else if (t - o.t_added >= hold_s) {
+        o.alerted = 1;
+        if (o.kind == 0) {
+          alert(t, SS_POSSIBLE_MISPLACE, o.pid, o.mass);
+        } else {
+          uncertain = true;
+          alert(t, SS_UNKNOWN_CHANGE, o.mass, 0.0);
+          merge = true;
+        }
+        persist();
       }
-      persist();
     }
+  }
+  if (merge) {
+    merge_unexplained();
+    persist();
+  }
+}
+
+void SlotCore::merge_unexplained() {
+  int first = -1;
+  int j = 0;
+  while (j < n_offsets) {
+    if (offsets[j].kind == 1 && offsets[j].alerted != 0) {
+      if (first < 0) {
+        first = j;
+      } else {
+        offsets[first].mass += offsets[j].mass;
+        pop_offset(j);
+        continue;
+      }
+    }
+    j++;
+  }
+  if (first >= 0 && fabs(offsets[first].mass) < min_delta) pop_offset(first);
+}
+
+int SlotCore::first_of_pid(int j) const {
+  int32_t pid = offsets[j].pid;
+  for (int i = 0; i < n_offsets; i++)
+    if (offsets[i].kind == 0 && offsets[i].pid == pid) return i;
+  return -1;
+}
+
+void SlotCore::pop_records(int j, int m) {
+  if (m == 1) {
+    pop_offset(j);
+    return;
+  }
+  int32_t pid = offsets[j].pid;
+  int i = j;
+  while (m > 0 && i < n_offsets) {
+    if (offsets[i].kind == 0 && offsets[i].pid == pid) {
+      pop_offset(i);
+      m--;
+    } else {
+      i++;
+    }
+  }
+}
+
+void SlotCore::drop_explained_misplaced(double level) {
+  if (misplaced_mass() == 0.0 || !gated(count)) return;
+  double x = level / mu;
+  int32_t na = rnd(x);
+  if (na == count && fabs(x - na) <= nsig * abs_sd(na)) {
+    int w = 0;
+    for (int i = 0; i < n_offsets; i++)
+      if (offsets[i].kind != 0) offsets[w++] = offsets[i];
+    n_offsets = w;
   }
 }
 
@@ -247,15 +322,24 @@ void SlotCore::process(double t, int32_t raw, bool valid) {
   else if (g < neg_g)
     reason = FAULT_NEGATIVE;
   if (reason != 0) {
-    if (!fault) enter_fault(t, reason);
+    if (!fault) {
+      if (reason == FAULT_STUCK) {
+        enter_fault(t, reason);
+      } else {
+        bad++;
+        if (bad >= bad_n) enter_fault(t, reason);
+      }
+    }
     return;
   }
+  bad = 0;
   if (fault) exit_fault();
   step(t, g);
 }
 
 void SlotCore::enter_fault(double t, int reason) {
   fault = true;
+  fault_reason = reason;
   alert(t, SS_SENSOR_FAULT, reason, 0.0);
   if (state == SS_ACTIVE || state == SS_SETTLING || resync || init_pending) {
     if (!init_pending) saved_ref = baseline;
@@ -332,6 +416,11 @@ void SlotCore::step(double t, double g) {
     quiet = 0;
     t_onset = t;
     trig = 0;
+    busy_alerted = false;
+  }
+  if ((state == SS_ACTIVE || state == SS_SETTLING) && !busy_alerted && t - t_onset >= busy_s) {
+    busy_alerted = true;
+    alert(t, SS_SLOT_BUSY, t - t_onset, 0.0);
   }
   if (state == SS_STABLE) {
     if (has_old) ref += alpha * (x_old - ref);
@@ -343,6 +432,7 @@ void SlotCore::step(double t, double g) {
       baseline = ref;
       quiet = 0;
       trig = tv ? 1 : 2;
+      busy_alerted = false;
       return;
     }
     abs_ctr++;
@@ -381,7 +471,7 @@ void SlotCore::step(double t, double g) {
     acc_n++;
     if (acc_n >= Na) {
       double after = acc_sum / acc_n;
-      if (!init_pending && !resync && acc_n < Na + Nhold) {
+      if (!init_pending && !resync && rebase == 0 && acc_n < Na + Nhold) {
         double d = after - baseline;
         if (d > 0.0 && rnd(d / mu) >= add_hold_k) return;
       }
@@ -398,9 +488,16 @@ void SlotCore::pop_offset(int idx) {
 void SlotCore::finish(double t, double after) {
   state = SS_STABLE;
   abs_ctr = 0;
-  if (init_pending) {
+  if (init_pending || rebase != 0) {
+    bool rz = rebase == 2;
     init_pending = false;
+    resync = false;
+    rebase = 0;
     ref = after;
+    if (rz)
+      rezero(after);
+    else
+      drop_explained_misplaced(after);
     persist();
     return;
   }
@@ -453,11 +550,40 @@ void SlotCore::finish(double t, double after) {
       }
     }
   }
+  int bestm = 1;
+  for (int j = 0; j < n_offsets; j++) {
+    if (offsets[j].kind != 0 || first_of_pid(j) != j) continue;
+    double msum = offsets[j].mass;
+    double vsum = offsets[j].sd * offsets[j].sd;
+    int m = 1;
+    for (int i = j + 1; i < n_offsets; i++) {
+      if (offsets[i].kind != 0 || offsets[i].pid != offsets[j].pid) continue;
+      msum += offsets[i].mass;
+      vsum += offsets[i].sd * offsets[i].sd;
+      m++;
+      double d2 = delta + msum;
+      int32_t k2 = rnd(d2 / mu);
+      double r2 = d2 - k2 * mu;
+      int32_t ak2 = k2 < 0 ? -k2 : k2;
+      double v2 = vsum + 2.0 * sm * sm + ak2 * s * s + (double)(k2 * k2) * s * s / p;
+      double sd2 = sqrt(v2);
+      if (nsig * sd2 < band_frac * mu && count + k2 >= 0) {
+        double z = fabs(r2) / sd2;
+        if (z <= nsig && (best < 0 || z < bestz)) {
+          best = j;
+          bestz = z;
+          bestk = k2;
+          bestr = r2;
+          bestm = m;
+        }
+      }
+    }
+  }
   if (best >= 0 && status == SS_OK && bestz >= fabs(res) / sqrt(vk)) best = -1;
   if (best >= 0) status = SS_UNKNOWN;
   if (status == SS_UNKNOWN) {
     if (best >= 0) {
-      pop_offset(best);
+      pop_records(best, bestm);
       count += bestk;
       applied = bestk;
       res = bestr;
@@ -604,12 +730,20 @@ void SlotCore::confirm_empty(double t) {
   uncertain = false;
   mismatch = 0;
   recount_latched = false;
-  if (state == SS_STABLE) rezero(ref);
+  recon_n = -1;
+  recon_ctr = 0;
+  if (state == SS_STABLE) {
+    rezero(ref);
+  } else {
+    rebase = 2;
+    if (fault && fault_reason == FAULT_NEGATIVE && have_last) tare = (double)last_raw;
+  }
   persist();
 }
 
-void SlotCore::set_count(double t, int32_t n) {
+bool SlotCore::set_count(double t, int32_t n) {
   (void)t;
+  if (n < 0) return false;
   count = n;
   uncertain = false;
   int w = 0;
@@ -618,5 +752,12 @@ void SlotCore::set_count(double t, int32_t n) {
   n_offsets = w;
   mismatch = 0;
   recount_latched = false;
+  recon_n = -1;
+  recon_ctr = 0;
+  if (state == SS_STABLE)
+    drop_explained_misplaced(ref);
+  else
+    rebase = 1;
   persist();
+  return true;
 }

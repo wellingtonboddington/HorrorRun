@@ -45,4 +45,6 @@ def make_params(fs: float, capacity_g: float, reorder_level: int, mu_min: float,
         "capacity_g": float(capacity_g),
         "reorder_level": int(reorder_level),
         "mu_min": float(mu_min),
+        "fault_confirm_n": int(c["fault_confirm_n"]),
+        "busy_alert_s": float(c["busy_alert_s"]),
     }

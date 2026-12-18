@@ -138,7 +138,8 @@ const sv = (tag, attrs = {}) => { const n = document.createElementNS(SVGNS, tag)
 let isSim = false, windowS = 120, lastState = null, lastSim = null, hist = null;
 const STATE_LABEL = { WARMUP: "Starting", STABLE: "Stable", ACTIVE: "Measuring", SETTLING: "Settling", FAULT: "Sensor fault" };
 const ALERT_STATUS = { LOW_STOCK: ["warning", "!"], UNKNOWN_CHANGE: ["serious", "?"], POSSIBLE_MISPLACE: ["serious", "?"],
-                       RECOUNT_NEEDED: ["serious", "#"], SENSOR_FAULT: ["critical", "x"], OVERLOAD: ["critical", "x"] };
+                       RECOUNT_NEEDED: ["serious", "#"], SENSOR_FAULT: ["critical", "x"], OVERLOAD: ["critical", "x"],
+                       SLOT_BUSY: ["warning", "~"] };
 const ACTIONS = [["take1", "Take 1"], ["take3", "Take 3"], ["return1", "Return 1"], ["press", "Press hand"],
                  ["bump", "Bump shelf"], ["misplace", "Move 1 to next slot"], ["restock", "Restock"], ["disconnect", "Unplug 10 s"]];
 
@@ -293,9 +294,29 @@ function renderTables() {
 
 async function poll() {
   try {
-    renderState(await api("/api/state"));
+    const st = await api("/api/state");
+    if (st.error) { $("#device").textContent = st.error; throw new Error(st.error); }
+    renderState(st);
     if (isSim) renderSim(await api("/api/sim"));
-    hist = await api("/api/history?window=" + windowS);
+    // the full window once, then only the new points (the ESP32 serves small replies faster)
+    const lastT = hist && hist.window_s === windowS ? Math.max(...hist.slots.map(h => h.t.length ? h.t[h.t.length - 1] : -1)) : null;
+    if (lastT === null || lastT < 0) {
+      hist = await api("/api/history?window=" + windowS);
+    } else {
+      const inc = await api("/api/history?window=" + windowS + "&since=" + lastT);
+      if (inc.time_s < hist.time_s) {  // device restarted: start over
+        hist = await api("/api/history?window=" + windowS);
+      } else {
+        for (const h of hist.slots) {
+          const n = inc.slots.find(x => x.id === h.id);
+          h.t.push(...n.t); h.w.push(...n.w); h.count.push(...n.count); h.mu_hat_g = n.mu_hat_g;
+          let k = 0;
+          while (k < h.t.length && h.t[k] < inc.time_s - windowS) k++;
+          h.t.splice(0, k); h.w.splice(0, k); h.count.splice(0, k);
+        }
+        hist.time_s = inc.time_s;
+      }
+    }
     for (const h of hist.slots) drawChart(h);
     renderTables();
     $("#conn").classList.remove("off");
